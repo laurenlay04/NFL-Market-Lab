@@ -1,6 +1,7 @@
-.PHONY: help data serve lab test guide ledger research parlay live wp
+.PHONY: help data serve lab test guide ledger research parlay live wp news
 help:
 	@echo "make data    pull games + Kalshi prices, rebuild dataset and predictions"
+	@echo "make news    pull today's news links for teams playing this week"
 	@echo "make serve   start the website at http://127.0.0.1:8000"
 	@echo "make lab     run the hypothesis lab (appends to experiments/LOG.md)"
 	@echo "make test    run the tests"
@@ -17,6 +18,7 @@ data:
 	python -m nfl_market.collect.kalshi_backfill
 	python -m nfl_market.build_dataset
 	python -m nfl_market.predict
+	-python -m nfl_market.collect.news_pull
 
 serve:
 	python -m uvicorn nfl_market.api:app --reload
@@ -50,3 +52,6 @@ wp:
 
 live:
 	python -m nfl_market.live.logger
+
+news:
+	python -m nfl_market.collect.news_pull

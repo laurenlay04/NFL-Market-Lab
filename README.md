@@ -167,7 +167,7 @@ Run the Kalshi pull on a schedule (cron or GitHub Actions) to build price histor
 
 ## Layout
     nfl_market/
-      collect/      nfl_pull, kalshi_pull, kalshi_backfill, stats_pull   (get data)
+      collect/      nfl_pull, kalshi_pull, kalshi_backfill, stats_pull, news_pull   (get data)
       research/     hypothesis_lab, calibration, kalshi_vs_vegas, edge_test, score_journal, parlay_validation, prop_corr, model_shootout, backtest   (the experiments)
       live/         wp_model, feed, kalshi_live, logger, lag   (in-game model and live logging)
       db.py model.py slip.py parlay_engine.py build_dataset.py predict.py                  (core logic)
@@ -208,6 +208,18 @@ API docs at /docs. Paper trading only; not betting advice.
 Run it weekly after `nfl_pull.py`. Tabs: Matchups (soft defenses vs productive players, plus defense-vs-position
 rankings), Teams (sortable EPA/points/yards), Report card (model vs Vegas by season, calibration).
 Descriptive only: no betting lines are used, and no edge is claimed.
+
+## Team news (daily)
+    python -m nfl_market.collect.news_pull         # teams playing in the next 8 days (or --all, or --teams PIT,HOU)
+Pulls free public headlines (Google News RSS and ESPN's team news feed) and keeps the ones most likely to matter for
+a game: injuries and practice status, QB changes, coaching changes, trades/signings/releases, weather. Each link is
+scored by category x freshness (halves every 36 hours), with a bump if a team's top player is named. Tickets, TV and
+fantasy filler are dropped. Links and headlines only, never article text. Results go into the `team_news` table. A GitHub Action (`refresh-news`) refreshes `data/news.json` for all 32 teams every morning (`--export`), so a
+fresh `git pull` has today's links even before you run the pull yourself. `make data` also runs it.
+
+API: `GET /news?team=PIT` (one team) or `GET /news?game_id=<id>` (both teams, away first); optional `limit` (1-30, default 8).
+Each item: `title, url, source, published (UTC ISO), category, players, score`. Context only, not a signal: the model
+does not use news, and nothing here has been tested for an edge.
 
 ## Using the site
 Open the **Guide** tab for a 60-second tour, a glossary, and the update routine. Every page has a

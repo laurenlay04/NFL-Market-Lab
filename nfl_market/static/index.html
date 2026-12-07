@@ -145,6 +145,16 @@
   .tcard .th .xbtn { margin-left:auto; }
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
   .pv-formlbl{display:flex;align-items:center;gap:6px;font-weight:600}
+  .pv-news{list-style:none;margin:6px 0 14px;padding:0}
+  .pv-news li{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:8px 0;border-top:1px solid var(--grid);align-items:baseline}
+  .pv-news li:first-child{border-top:0}
+  .pv-news a{color:var(--text-primary);text-decoration:none;font-weight:600;line-height:1.35}
+  .pv-news a:hover{text-decoration:underline}
+  .pv-news .meta{grid-column:2;font-size:12px;color:var(--text-secondary)}
+  .pv-cat{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:var(--surface-3);color:var(--text-secondary);white-space:nowrap}
+  .pv-cat.injury{background:color-mix(in srgb,var(--coral) 22%,transparent);color:var(--coral)}
+  .pv-cat.qb{background:color-mix(in srgb,var(--amber) 22%,transparent);color:var(--amber)}
+  .pv-cat.coaching,.pv-cat.roster{background:color-mix(in srgb,var(--mint) 16%,transparent);color:var(--mint)}
   .tcard .tstats { display:flex; gap:18px; flex-wrap:wrap; margin:12px 0 4px; font-variant-numeric:tabular-nums; }
   .tcard .tstats span { display:block; font-size:11.5px; color:var(--text-secondary); } .tcard .tstats b { font-family:var(--display); font-size:20px; }
   .pgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; margin:12px 0; }
@@ -436,7 +446,15 @@ const demoPlayers=team=>{ team=team||"KC"; const r=[["QB","Demo Passer",12,3180,
   return {season:2026,team,note:"Demo data (made-up players).",players:r.map(([pos,n,g,py,ptd,int,ry,rtd,rec,tg,yd,rctd],i)=>({player_id:"demo"+i,player:n,team,position:pos,headshot_url:null,games:g,
     pass_yds:py,pass_td:ptd,interceptions:int,rush_yds:ry,rush_td:rtd,receptions:rec,targets:tg,rec_yds:yd,rec_td:rctd,
     per_game:{pass_yds:+(py/g).toFixed(1),rush_yds:+(ry/g).toFixed(1),receptions:+(rec/g).toFixed(1),rec_yds:+(yd/g).toFixed(1)}}))}; };
+/* made-up news for the demo page (real links come from GET /news, refreshed daily by collect/news_pull.py) */
+const demoNews=q=>{ const p=new URLSearchParams(q), dg=demoGames.find(g=>g.game_id===p.get("game_id")), teams=p.get("team")?[p.get("team").toUpperCase()]:dg?[dg.away_team,dg.home_team]:["HOU","PIT"];
+  const it=t=>[["injury",`Demo: ${t} starting receiver questionable with hamstring injury`,.92],["qb",`Demo: ${t} confirm starting quarterback for this week`,.81],
+    ["coaching",`Demo: ${t} offensive coordinator to take over play-calling`,.55],["roster",`Demo: ${t} sign veteran cornerback off practice squad`,.42]]
+    .map(([category,title,score],i)=>({title,url:"#",source:"Demo",published:"2026-12-07T1"+i+":00:00+00:00",category,players:[],score}));
+  return {game_id:p.get("game_id"),teams:teams.map(t=>({team:t,updated:"2026-12-07T11:07:00+00:00",items:it(t)})),
+    note:"Demo data (made-up headlines).",disclaimer:"Research tool. Paper trading only. Not betting advice."}; };
 async function api(path){
+  if (DEMO && path.startsWith("/news")) return demoNews(path.split("?")[1]||"");
   if (DEMO && !path.startsWith("/guide") && !path.startsWith("/status")) { if (path.startsWith("/live/games")) return {games:[{game:demoLive.game,ticks:420}]}; if (path.startsWith("/live/ticks")) return demoLive; if (path.startsWith("/backtest")) return demoBacktest; if (path.startsWith("/parlay/build")) return demoParlay; if (path.startsWith("/ledger")) return demoLedger; if (path.startsWith("/slip/markets")) return demoSlip; if (path.startsWith("/stats/teams")) return demoTeams; if (path.startsWith("/mismatches")) return demoMis; if (path.startsWith("/report")) return demoReport; if (path.startsWith("/preview/")) return demoPreview(decodeURIComponent(path.split("/")[2].split("?")[0]));
     if (path.startsWith("/stats/defense")) return {label:"WR receiving yards",week:14,note:"Demo.",defenses:[{team:"TEN",allowed_per_game:199.2,rank:32,games:12,next_opponent:null}]};
     if (path.startsWith("/players")) return demoPlayers(new URLSearchParams(path.split("?")[1]||"").get("team"));
@@ -905,7 +923,20 @@ function cmpRow(label,a,h,fmt,higherBetter=true){
   return `<tr><td class="${better==="a"?"better":""}">${fmt(a)}</td><td class="k">${label}</td><td class="${better==="h"?"better":""}">${fmt(h)}</td></tr>`;
 }
 function formChips(list){ return list.length?`<div class="pv-form">${list.map(x=>`<span class="${x.result}" title="${x.date} ${x.home?"vs":"at"} ${full(x.opponent)}, ${x.for}-${x.against}"><b>${x.result}</b>${x.home?"":"@"}${x.opponent} ${x.for}-${x.against}</span>`).join("")}</div>`:`<div class="when">No finished games yet.</div>`; }
-function previewView(games,d,pl){
+const safeUrl=u=>/^https?:\/\//i.test(u||"")?u:null;
+function newsSection(nw,H,A){
+  if(!nw||!nw.teams) return chartCard("Team news","Injuries, QB status, coaching and roster moves, most important first.",`<div class="when">No news pulled yet. Run <code>make news</code>.</div>`);
+  const CAT={injury:"Injury",qb:"QB",coaching:"Coaching",roster:"Roster",weather:"Weather",game:"Preview",other:"Other"};
+  const team=t=>{ const tn=nw.teams.find(x=>x.team===t)||{items:[]};
+    const li=tn.items.slice(0,6).map(it=>{ const u=safeUrl(it.url), when=it.published?ago(it.published):"";
+      const title=u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(it.title)}</a>`:`<span style="font-weight:600">${esc(it.title)}</span>`;
+      return `<li><span class="pv-cat ${esc(it.category||"other")}">${esc(CAT[it.category]||it.category||"Other")}</span>${title}<span class="meta">${esc(it.source||"")}${when?" · "+when:""}${it.players&&it.players.length?" · names "+esc(it.players.join(", ")):""}</span></li>`; }).join("");
+    return `<div class="pv-formlbl">${logo(t)}${full(t)}${tn.updated?` <span style="font-weight:400;color:var(--text-secondary)">· updated ${ago(tn.updated)}</span>`:""}</div>`+
+      (li?`<ul class="pv-news">${li}</ul>`:`<div class="when" style="margin:6px 0 14px">No recent headlines saved for ${esc(t)}.</div>`); };
+  return chartCard("Team news","Injuries, QB status, coaching and roster moves, most important first. Links open the original source.",
+    `<div class="cgrid" style="margin:0">${`<div>${team(A)}</div><div>${team(H)}</div>`}</div><p class="note" style="margin:6px 0 0">${esc(nw.note||"")} The model does not read news; Kalshi's price usually already reflects it.</p>`);
+}
+function previewView(games,d,pl,nw){
   const g=d.game, H=g.home_team, A=g.away_team, th=d.teams.home||{}, ta=d.teams.away||{};
   const rec=t=>t&&t.games?`${t.wins}-${t.losses}${t.ties?"-"+t.ties:""}`:"";
   const k=d.kalshi&&d.kalshi.sides, kh=k&&k[H], ka=k&&k[A];
@@ -980,7 +1011,7 @@ function previewView(games,d,pl){
 
   const liveSec=`<div class="banner" style="margin-top:16px"><b>During the game:</b> run <code>make live</code> in a terminal. It logs this lab's in-game win probability next to Kalshi's price every 5 seconds, and the <button type="button" class="linkbtn" data-jump="live">In-game model</button> tab charts them. Paper only: nothing is ever bet.</div>`;
 
-  return picker+hero+`<div class="cgrid">${opinions}${why}</div>${trust}`+teamsSec+playersSec+mmSec+`<div class="cgrid" style="margin-top:16px">${betSec}${parlaySec}</div>`+liveSec+`<p class="note">${esc(d.note)}</p>`;
+  return picker+hero+`<div class="cgrid">${opinions}${why}</div>${trust}`+`<div style="margin-top:16px">${newsSection(nw,d.game.home_team,d.game.away_team)}</div>`+teamsSec+playersSec+mmSec+`<div class="cgrid" style="margin-top:16px">${betSec}${parlaySec}</div>`+liveSec+`<p class="note">${esc(d.note)}</p>`;
 }
 function wirePreview(){
   const s=$("#pvSel"); if(s) s.addEventListener("change",()=>{ PV.game=s.value; store.set("preview_game",PV.game); render("preview"); });
@@ -1033,11 +1064,13 @@ function priceParlay(prices,probs,stake,rho){
 const SLIP_STATE={single:{src:"",price:57,stake:10,prob:""},legs:[{src:"",price:57,prob:""},{src:"",price:15,prob:""}],rho:0,opts:[]};
 const optByKey=k=>SLIP_STATE.opts.find(o=>o.key===k);
 function slipOptions(d){ return d.games.flatMap(g=>Object.values(g.sides).filter(s=>s.price!=null).map(s=>({
-  key:s.ticker,label:`${s.team} to win · ${g.away_team} @ ${g.home_team} · ${g.date}`,price:s.price,model:s.model_prob,ask:s.price_is_ask}))); }
-const optionsHtml=sel=>`<option value="">Type my own price…</option>`+SLIP_STATE.opts.map(o=>
-  `<option value="${o.key}" ${o.key===sel?"selected":""}>${o.label} · ${Math.round(o.price*100)}¢${o.ask?"":" (last trade)"}</option>`).join("");
+  key:s.ticker,game:`${g.date}|${g.away_team}|${g.home_team}`,label:`${s.team} to win · ${g.away_team} @ ${g.home_team} · ${g.date}`,price:s.price,model:s.model_prob,ask:s.price_is_ask}))); }
+/* `taken`: games already used by OTHER parlay legs. Both sides of a game can't both win, so those options are disabled. */
+const optionsHtml=(sel,taken=new Set())=>`<option value="">Type my own price…</option>`+SLIP_STATE.opts.map(o=>{ const off=o.key!==sel&&taken.has(o.game);
+  return `<option value="${o.key}" ${o.key===sel?"selected":""}${off?" disabled":""}>${o.label} · ${Math.round(o.price*100)}¢${o.ask?"":" (last trade)"}${off?" (game already in this parlay)":""}</option>`; }).join("");
+const legGames=skip=>new Set(SLIP_STATE.legs.filter((l,j)=>j!==skip&&l.src).map(l=>(optByKey(l.src)||{}).game).filter(Boolean));
 function legHtml(l,i,n){ return `<div class="leg" data-i="${i}"><div class="frow">
-  <label class="fld" style="flex:2 1 200px">Leg ${i+1}<select data-f="src">${optionsHtml(l.src)}</select></label>
+  <label class="fld" style="flex:2 1 200px">Leg ${i+1}<select data-f="src">${optionsHtml(l.src,legGames(i))}</select></label>
   <label class="fld">Price (¢)<input data-f="price" type="number" min="1" max="99" step="1" inputmode="decimal" value="${l.price}"></label>
   <label class="fld" title="Optional. Leave blank to trust the market price.">My chance (%)<input data-f="prob" type="number" min="1" max="99" step="1" inputmode="decimal" value="${l.prob}" placeholder="same"></label>
   ${n>1?`<button class="btn" type="button" data-del="${i}" aria-label="Remove leg ${i+1}">Remove</button>`:""}</div></div>`; }
@@ -1093,6 +1126,8 @@ function updateParlay(){
   $("#rhoBox").innerHTML = SLIP_STATE.legs.length===2 ? `<label class="fld" title="0 means the two events are unrelated. A team winning and its star scoring first move together, so that is positive.">How related are the two legs? <b id="rhoVal" style="color:var(--text-primary)">${(+SLIP_STATE.rho).toFixed(2)}</b>
      <input id="rho" type="range" min="-0.5" max="0.8" step="0.05" value="${SLIP_STATE.rho}" aria-label="Correlation between the two legs"></label>` : "";
   if(I.n<1){ out.innerHTML=`<div class="when">Enter at least one price between 1 and 99 cents.</div>`; return; }
+  const games=SLIP_STATE.legs.map(l=>l.src&&(optByKey(l.src)||{}).game).filter(Boolean);
+  if(new Set(games).size<games.length){ out.innerHTML=`<div class="err">Two legs are from the same game. Only one team can win a game, so that parlay can never hit. Change or remove one of them.</div>`; return; }
   const r=priceParlay(I.prices,I.probs,stake,SLIP_STATE.rho);
   out.innerHTML=`<p class="say">With <b>${r.k}</b> leg${r.k>1?"s":""}, every one has to win. That happens about <b>${(r.pAll*100).toFixed(1)}%</b> of the time, so you would lose your ${money(stake)} the other <b>${((1-r.pAll)*100).toFixed(1)}%</b>.
      If it hits you collect <b>${money(r.payout)}</b> (${smoney(r.profit)}).</p>
@@ -1239,8 +1274,8 @@ async function render(view){
     else if(view==="picks"){ html=picksView(await api("/picks?limit=5")); after=wirePills; }
     else if(view==="preview"){ const gd=(await api("/games?status=upcoming&limit=60")).games;
       if(!gd.length) throw new Error("/games"); if(!gd.some(g=>g.game_id===PV.game)) PV.game=gd[0].game_id;
-      const [pv,pl]=await Promise.all([api("/preview/"+encodeURIComponent(PV.game)),soft("/parlay/build?game_id="+encodeURIComponent(PV.game)+"&max_legs=3&top=6&sort=joint_p")]);
-      html=previewView(gd,pv,pl); after=wirePreview; }
+      const [pv,pl,nw]=await Promise.all([api("/preview/"+encodeURIComponent(PV.game)),soft("/parlay/build?game_id="+encodeURIComponent(PV.game)+"&max_legs=3&top=6&sort=joint_p"),soft("/news?game_id="+encodeURIComponent(PV.game)+"&limit=6")]);
+      html=previewView(gd,pv,pl,nw); after=wirePreview; }
     else { const d=await api(`/games?status=${view}&limit=50`); let sl=null;
       if(view==="upcoming"){ try{ const s=await api("/slip/markets"); sl={}; s.games.forEach(x=>{ sl[`${x.date}|${x.away_team}|${x.home_team}`]=x; }); }catch(e){ sl=null; } }
       html=gamesCards(d.games, view==="upcoming", sl); after=wirePills; }
