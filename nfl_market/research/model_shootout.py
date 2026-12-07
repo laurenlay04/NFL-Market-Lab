@@ -1,7 +1,7 @@
 """Model shootout: do stronger models beat the current one, and does ANY of them beat the Vegas line?
 
 Every model is scored the same way: walk-forward (each season predicted only from earlier seasons), same games, same metrics,
-paired bootstrap intervals. The 2026 season stays locked. Candidates:
+paired bootstrap intervals. The holdout season (HOLDOUT_SEASON) stays locked. Candidates:
 
   elo          Elo rating alone (K=20, home edge 48, 1/3 regression), the baseline.
   current      the live model: logistic regression on Elo gap + recent form (no injury data here, so it is a slight handicap).
@@ -130,7 +130,7 @@ def run(unlock=False):
         gaps[k] = (g, lo, hi)
     seasons = common.groupby("season").apply(lambda s: pd.Series({"games": len(s), "market": np.mean((s.mkt - s.y) ** 2),
                                                                     "best_free": np.mean((s[f"p_{free}"] - s.y) ** 2)}), include_groups=False)
-    lines = [f"{len(y)} regular-season games {common.season.min()}-{common.season.max()}, walk-forward, 2026 holdout locked. "
+    lines = [f"{len(y)} regular-season games {common.season.min()}-{common.season.max()}, walk-forward, {HOLDOUT_SEASON} holdout locked. "
              "Brier: lower is better; gain vs market is in log loss, positive = beats the market, with a 95% paired-bootstrap interval.", "",
              "| Model | Brier | Log loss | Accuracy | Gain vs market [95% CI] |", "|---|---|---|---|---|"]
     for r in T.itertuples():

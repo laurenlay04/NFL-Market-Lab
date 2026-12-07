@@ -20,7 +20,8 @@ Every setting below was chosen before looking at any evaluation-season result an
 The starting QB comes from the schedule (who actually started). The closing line knows that too, so this is a fair
 fight with the close; it is NOT available days earlier, so do not read this as an early-week edge.
 
-The 2026 season is never loaded: schedules and stats stop at 2025 unless --unlock-holdout is passed.
+The holdout season (HOLDOUT_SEASON in hypothesis_lab) is never loaded unless --unlock-holdout is passed.
+Past seasons of nflverse stats are cached on disk (data/cache/), so only the current season is downloaded each run.
 
     python -m nfl_market.research.model_v2      # a few minutes (downloads nflverse stats), appends to experiments/LOG.md
 """
@@ -147,20 +148,44 @@ def context_features(d: pd.DataFrame) -> pd.DataFrame:
 
 
 # ----------------------------------------------------------------------------- data
-def load_stats(last):
+def _cached(kind, season, fetch, current):
+    """One season of nflverse data. Finished seasons are cached as parquet in data/cache/; the current season is always fresh."""
+    from nfl_market.paths import DATA
+    path = DATA / "cache" / f"{kind}_{season}.parquet"
+    if season < current and path.exists():
+        return pd.read_parquet(path)
+    df = fetch(season)
+    if season < current:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        df.to_parquet(path, index=False)
+    return df
+
+
+def load_stats(last, current=None):
+    """QB-level and team-level per-game EPA and plays for STATS_FROM..last."""
     import nflreadpy as nfl
-    seasons = list(range(STATS_FROM, last + 1))
-    ps = nfl.load_player_stats(seasons, summary_level="week").to_pandas()
-    ps = ps[ps.position == "QB"].copy()
-    f = lambda c: ps[c].fillna(0) if c in ps else 0
-    ps["epa"] = f("passing_epa") + f("rushing_epa")
-    ps["plays"] = f("attempts") + f("sacks_suffered") + f("carries")
-    qb = ps[ps.plays > 0][["game_id", "player_id", "epa", "plays"]]
-    ts = nfl.load_team_stats(seasons, summary_level="week").to_pandas()
-    g = lambda c: ts[c].fillna(0)
-    ts["epa"] = g("passing_epa") + g("rushing_epa")
-    ts["plays"] = g("attempts") + g("sacks_suffered") + g("carries")
-    return qb, ts[["game_id", "team", "epa", "plays"]]
+    from datetime import date
+    current = current or date.today().year - (date.today().month < 3)     # NFL season year: Jan-Feb belong to last year's season
+
+    def qb_season(season):
+        ps = nfl.load_player_stats([season], summary_level="week").to_pandas()
+        ps = ps[ps.position == "QB"].copy()
+        f = lambda c: ps[c].fillna(0) if c in ps else 0
+        ps["epa"] = f("passing_epa") + f("rushing_epa")
+        ps["plays"] = f("attempts") + f("sacks_suffered") + f("carries")
+        return ps[ps.plays > 0][["game_id", "player_id", "epa", "plays"]].reset_index(drop=True)
+
+    def team_season(season):
+        ts = nfl.load_team_stats([season], summary_level="week").to_pandas()
+        g = lambda c: ts[c].fillna(0)
+        ts["epa"] = g("passing_epa") + g("rushing_epa")
+        ts["plays"] = g("attempts") + g("sacks_suffered") + g("carries")
+        return ts[["game_id", "team", "epa", "plays"]].reset_index(drop=True)
+
+    seasons = range(STATS_FROM, last + 1)
+    qb = pd.concat([_cached("qb", s, qb_season, current) for s in seasons], ignore_index=True)
+    tm = pd.concat([_cached("team", s, team_season, current) for s in seasons], ignore_index=True)
+    return qb, tm
 
 
 def build_v2(last):
@@ -248,7 +273,7 @@ def run(unlock=False):
 
     coefs = make_pipeline(StandardScaler(), LogisticRegression(C=0.5, max_iter=2000)).fit(reg[V2_FEATS], reg.y)[-1].coef_[0]
     lines = [f"{len(y)} regular-season games {P.season.min()}-{P.season.max()}, walk-forward (train from {TRAIN_FROM}), "
-             f"{'HOLDOUT UNLOCKED' if unlock else '2026 holdout locked (not even loaded)'}. Gain is per-game log loss, positive = better.", "",
+             f"{'HOLDOUT UNLOCKED' if unlock else f'{HOLDOUT_SEASON} holdout locked (not even loaded)'}. Gain is per-game log loss, positive = better.", "",
              "| Model | Brier | Log loss | Accuracy | Gain vs market [95% CI] | Gain vs current [95% CI] | Disagreement coef [95% CI] |",
              "|---|---|---|---|---|---|---|"]
     for r in T.itertuples():

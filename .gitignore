@@ -14,3 +14,6 @@ data/journal_report.md
 
 # trained in-game model (rebuilt by make wp)
 data/wp_model.pkl
+
+# nflverse stats cache for finished seasons (model v2)
+data/cache/

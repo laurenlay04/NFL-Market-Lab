@@ -16,8 +16,8 @@ Measures:
      of that side minus what was paid; also the actual profit per contract.
   3. Brier of early price, close price, model, and model+early blend against outcomes.
 
-Uses the season after the 2026 holdout lock only with --unlock-holdout (the run is logged).
-    python -m nfl_market.research.clv_test --unlock-holdout
+2026 was unlocked once for this test on 2026-12-07 (approved; logged). The holdout is now 2027.
+    python -m nfl_market.research.clv_test
 """
 import sys
 
@@ -32,6 +32,8 @@ from nfl_market.db import connect
 from nfl_market.paths import EXPERIMENTS
 from nfl_market.research.calibration import log
 from nfl_market.research.hypothesis_lab import HOLDOUT_SEASON, TRAIN_FROM
+
+CLV_SEASON = 2026
 from nfl_market.research.model_shootout import lg
 from nfl_market.research.model_v2 import V2_FEATS, build_v2, context_features, qb_features
 
@@ -94,10 +96,10 @@ def expected_starter_features(d):
 
 
 def run(unlock=False):
-    if not unlock:
-        sys.exit("This test uses 2026 Kalshi prices, the locked holdout season. Re-run with --unlock-holdout (it is logged).")
+    if CLV_SEASON >= HOLDOUT_SEASON and not unlock:
+        sys.exit(f"{CLV_SEASON} is the locked holdout season. Re-run with --unlock-holdout (it is logged).")
     from nfl_market.research.model_v2 import load_stats
-    season = HOLDOUT_SEASON
+    season = CLV_SEASON
     d = build_v2(season)
     qb, _ = load_stats(season)
     early_qb = qb_features(expected_starter_features(d), qb)

@@ -76,7 +76,7 @@ the price. A bettor has to beat the market by more than the fee before anything 
 3. **Baseline is the market itself** (vig removed), compared with paired-bootstrap 95% intervals.
 4. **Multiple testing:** Benjamini-Hochberg false-discovery correction across all ideas.
 5. **Placebo and power checks** run every time, so a null result comes with how much it can see.
-6. **Locked holdout:** the 2026 season is never used unless you run `--unlock-holdout` once, and the run is logged.
+6. **Locked holdout:** the 2027 season is never used unless you run `--unlock-holdout` once, and the run is logged. (2026 was the holdout until it was unlocked once on 2026-12-07 for the early-line test; see `experiments/LOG.md`.)
 7. **A live ledger** (`nfl_market/ledger.py`): the model's forecast and the Kalshi price are logged before kickoff in an append-only,
    hash-chained table (each entry's SHA-256 includes the previous one, so any edit breaks the chain). A scheduled GitHub job commits
    `data/ledger.csv`, so git history is an outside timestamp. Forecasts logged after kickoff are refused and never count.

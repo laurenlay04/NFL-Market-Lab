@@ -15,6 +15,12 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt
+      - name: Cache finished seasons of nflverse stats (model v2)
+        uses: actions/cache@v4
+        with:
+          path: data/cache
+          key: nflverse-stats-${{ hashFiles('nfl_market/research/model_v2.py') }}-${{ github.run_id }}
+          restore-keys: nflverse-stats-${{ hashFiles('nfl_market/research/model_v2.py') }}-
       - run: python -m nfl_market.collect.nfl_pull 2018 $(date +%Y)
       - run: python -m nfl_market.collect.kalshi_pull --series KXNFLGAME
       - run: python -m nfl_market.predict

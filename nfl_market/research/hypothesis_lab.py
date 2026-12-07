@@ -25,7 +25,7 @@ import numpy as np
 from nfl_market.paths import EXPERIMENTS
 import pandas as pd
 
-HOLDOUT_SEASON = 2026          # the season in progress: untouched until --unlock-holdout
+HOLDOUT_SEASON = 2027          # untouched until --unlock-holdout. 2026 was unlocked once on 2026-12-07 (early-line test, see LOG.md)
 HISTORY_FROM = 1999            # for head-to-head history
 TRAIN_FROM, EVAL_FROM = 2010, 2016
 BOOT, SEED = 2000, 0
