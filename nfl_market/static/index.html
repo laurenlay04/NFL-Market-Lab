@@ -143,6 +143,8 @@
   .tcard .th img { width:64px; height:64px; object-fit:contain; }
   .tcard .th h3 { margin:0; font-family:var(--display); font-size:28px; line-height:1; }
   .tcard .th .xbtn { margin-left:auto; }
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .pv-formlbl{display:flex;align-items:center;gap:6px;font-weight:600}
   .tcard .tstats { display:flex; gap:18px; flex-wrap:wrap; margin:12px 0 4px; font-variant-numeric:tabular-nums; }
   .tcard .tstats span { display:block; font-size:11.5px; color:var(--text-secondary); } .tcard .tstats b { font-family:var(--display); font-size:20px; }
   .pgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; margin:12px 0; }
@@ -184,6 +186,39 @@
   .sgame { margin:12px 0 0; font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-secondary); font-weight:700; }
   .sleg { display:flex; align-items:center; gap:10px; padding:9px 0 9px 12px; margin-left:4px; border-left:2px solid var(--grid); font-size:16px; }
   .sleg span:first-child { flex:1; } .sleg .pr { font-family:var(--display); font-size:20px; font-weight:700; color:var(--text-secondary); font-variant-numeric:tabular-nums; }
+  /* game preview */
+  .pv-pick { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0 0 14px; }
+  .pv-pick select { max-width:100%; }
+  .pv-hero { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; background:var(--surface-2); border:1px solid var(--grid); border-radius:22px; padding:18px; margin:0 0 14px; position:relative; overflow:hidden; }
+  .pv-hero .tm { display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; position:relative; }
+  .pv-hero .tm img { width:72px; height:72px; object-fit:contain; }
+  .pv-hero .tm b { font-family:var(--display); font-size:24px; line-height:1.05; }
+  .pv-hero .tm span { font-size:13px; color:var(--text-secondary); }
+  .pv-hero .mid { text-align:center; font-size:13px; color:var(--text-secondary); position:relative; }
+  .pv-hero .mid b { display:block; font-family:var(--display); font-size:26px; color:var(--text-primary); }
+  .pv-hero::before, .pv-hero::after { content:""; position:absolute; top:0; bottom:0; width:50%; opacity:.16; }
+  .pv-hero::before { left:0; background:linear-gradient(90deg,var(--ca),transparent); } .pv-hero::after { right:0; background:linear-gradient(270deg,var(--ch),transparent); }
+  .pv-bars { display:grid; gap:10px; margin:6px 0 10px; }
+  .pv-bar { display:grid; grid-template-columns:92px 1fr; gap:10px; align-items:center; font-size:13px; }
+  .pv-bar .lab { color:var(--text-secondary); } .pv-bar .lab b { display:block; color:var(--text-primary); font-size:14px; }
+  .pv-split { display:flex; height:30px; border-radius:9px; overflow:hidden; font-variant-numeric:tabular-nums; font-weight:700; font-size:13px; }
+  .pv-split i { display:flex; align-items:center; padding:0 9px; font-style:normal; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.45); white-space:nowrap; min-width:0; }
+  .pv-split i:last-child { justify-content:flex-end; }
+  .pv-say { font-size:16px; margin:4px 0 0; } .pv-say b { color:var(--text-primary); }
+  .pv-list { margin:6px 0 0; padding-left:20px; } .pv-list li { margin:4px 0; }
+  .pv-cmp { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  .pv-cmp td { padding:7px 6px; border-top:1px solid var(--grid); font-size:14px; }
+  .pv-cmp td:first-child { text-align:right; width:30%; } .pv-cmp td:last-child { text-align:left; width:30%; }
+  .pv-cmp td.k { text-align:center; color:var(--text-secondary); font-size:12.5px; }
+  .pv-cmp .better { color:var(--mint); font-weight:700; }
+  .pv-form { display:flex; gap:5px; flex-wrap:wrap; margin:6px 0 2px; }
+  .pv-form span { display:inline-flex; flex-direction:column; align-items:center; min-width:46px; padding:4px 6px; border-radius:9px; background:var(--surface-1); font-size:11px; color:var(--text-secondary); }
+  .pv-form span b { font-size:14px; } .pv-form span.W b { color:var(--mint); } .pv-form span.L b { color:var(--coral); }
+  .pv-sec { margin:22px 0 8px; }
+  .pv-bet { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }
+  .pv-bet > div { background:var(--surface-1); border-radius:14px; padding:12px 14px; font-size:14px; }
+  .pv-bet b.big { font-family:var(--display); font-size:22px; display:block; }
+  @media (max-width:520px){ .pv-hero { padding:14px 10px; } .pv-hero .tm img { width:52px; height:52px; } .pv-hero .tm b { font-size:18px; } .pv-hero .mid b { font-size:20px; } .pv-bar { grid-template-columns:70px 1fr; } }
   .xbtn { background:none; border:0; color:var(--text-secondary); font-size:20px; cursor:pointer; padding:2px 6px; line-height:1; min-width:32px; min-height:32px; }
   .sfoot { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:12px; }
   .scombo { font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--text-secondary); font-weight:700; }
@@ -294,6 +329,7 @@
     <nav role="tablist" aria-label="Views">
       <span class="navgrp" role="presentation" aria-hidden="true">Today</span>
       <button role="tab" aria-selected="false" data-view="overview" id="tab-overview" aria-controls="view">Overview</button>
+      <button role="tab" aria-selected="false" data-view="preview" id="tab-preview" aria-controls="view">Game preview</button>
       <button role="tab" aria-selected="false" data-view="upcoming" id="tab-upcoming" aria-controls="view">Games</button>
       <button role="tab" aria-selected="false" data-view="picks" id="tab-picks" aria-controls="view">Biggest gaps</button>
       <button role="tab" aria-selected="false" data-view="slip" id="tab-slip" aria-controls="view">Paper slip</button>
@@ -384,13 +420,24 @@ const demoLedger=(()=>{ const series=[],names=["KC@BUF","DET@GB","SF@SEA","MIA@N
   return {chain_ok:true,entries:31,first_bad_id:null,forecast_games:16,pending:6,graded:10,model_brier:.2284,market_brier:.2175,model_brier_same_games:.2284,coin_brier:.25,series,
     trades:[],last_logged:new Date(Date.now()-3600e3*2).toISOString()}; })();
 /* made-up players for the demo page: no headshots, so cards show initials */
+const demoPreview=id=>{ const g=demoGames.find(x=>x.game_id===id)||demoGames[0], H=g.home_team, A=g.away_team, sl=demoSlip.games.find(x=>x.game_id===g.game_id);
+  const tm=(t,f)=>({...demoTeams.teams[0],team:t,wins:+f.record.split("-")[0],losses:+f.record.split("-")[1],ppg:f.ppg,papg:f.papg,off_epa_rank:f.off_rank,def_epa_rank:f.def_rank});
+  const form=o=>["W","L","W","W","L"].map((r,i)=>({date:"2026-11-"+(29-7*i),opponent:o[i],home:i%2===0,for:r==="W"?27:17,against:r==="W"?20:24,result:r}));
+  const pl=t=>(demoPlayers(t).players||[]).slice(0,4);
+  return {disclaimer:"Demo data.",game:{...g,week:14,kickoff_et:"13:00"},model:{home_prob:g.model_home_prob,reason:`Team ratings favor ${H} slightly; per-play efficiency (EPA) favors ${A}. Home field is worth about 2 pts lately. Demo text.`,updated_at:new Date(Date.now()-6e5).toISOString()},
+    kalshi:sl||null,vegas:{home_prob:g.market_home_prob,home_moneyline:-150,away_moneyline:130,overround_pct:4.2,spread_home:g.spread_line,total:g.total_line},
+    injuries:{home_qb_out:g.home_qb_out,away_qb_out:false,home_out_n:3,away_out_n:2,known:true},teams:{home:tm(H,g.facts.home),away:tm(A,g.facts.away)},
+    recent:{home:form(["NYJ","MIA","BUF","NE","KC"]),away:form(["LV","DEN","LAC","KC","PIT"])},head_to_head:[{date:"2024-10-13",season:2024,home:A,away:H,home_score:24,away_score:20}],
+    players:{home:pl(H),away:pl(A)},matchups:demoMis.mismatches.map(m=>({...m,offense:H,defense:A})),
+    track_record:{gap_pts:Math.round(Math.abs(g.edge)*1000)/10,bucket:{label:"5 to 10 pts",n:40,wins:16,win_rate:.4,avg_price:.42,units:-1.2},season:{n_trades:58,wins:22,win_rate:.38,avg_price:.41,units:-2.7}},
+    ledger:[],note:"Demo data. Everything here is descriptive."}; };
 const demoPlayers=team=>{ team=team||"KC"; const r=[["QB","Demo Passer",12,3180,22,7,140,1,0,0,0,0],["RB","Demo Runner",12,0,0,0,910,8,34,45,260,2],
   ["WR","Demo Wideout",12,0,0,0,12,0,78,110,1040,7],["TE","Demo Tight End",11,0,0,0,0,0,52,70,560,4],["WR","Demo Slot",12,0,0,0,30,0,49,68,590,3]];
   return {season:2026,team,note:"Demo data (made-up players).",players:r.map(([pos,n,g,py,ptd,int,ry,rtd,rec,tg,yd,rctd],i)=>({player_id:"demo"+i,player:n,team,position:pos,headshot_url:null,games:g,
     pass_yds:py,pass_td:ptd,interceptions:int,rush_yds:ry,rush_td:rtd,receptions:rec,targets:tg,rec_yds:yd,rec_td:rctd,
     per_game:{pass_yds:+(py/g).toFixed(1),rush_yds:+(ry/g).toFixed(1),receptions:+(rec/g).toFixed(1),rec_yds:+(yd/g).toFixed(1)}}))}; };
 async function api(path){
-  if (DEMO && !path.startsWith("/guide") && !path.startsWith("/status")) { if (path.startsWith("/live/games")) return {games:[{game:demoLive.game,ticks:420}]}; if (path.startsWith("/live/ticks")) return demoLive; if (path.startsWith("/backtest")) return demoBacktest; if (path.startsWith("/parlay/build")) return demoParlay; if (path.startsWith("/ledger")) return demoLedger; if (path.startsWith("/slip/markets")) return demoSlip; if (path.startsWith("/stats/teams")) return demoTeams; if (path.startsWith("/mismatches")) return demoMis; if (path.startsWith("/report")) return demoReport;
+  if (DEMO && !path.startsWith("/guide") && !path.startsWith("/status")) { if (path.startsWith("/live/games")) return {games:[{game:demoLive.game,ticks:420}]}; if (path.startsWith("/live/ticks")) return demoLive; if (path.startsWith("/backtest")) return demoBacktest; if (path.startsWith("/parlay/build")) return demoParlay; if (path.startsWith("/ledger")) return demoLedger; if (path.startsWith("/slip/markets")) return demoSlip; if (path.startsWith("/stats/teams")) return demoTeams; if (path.startsWith("/mismatches")) return demoMis; if (path.startsWith("/report")) return demoReport; if (path.startsWith("/preview/")) return demoPreview(decodeURIComponent(path.split("/")[2].split("?")[0]));
     if (path.startsWith("/stats/defense")) return {label:"WR receiving yards",week:14,note:"Demo.",defenses:[{team:"TEN",allowed_per_game:199.2,rank:32,games:12,next_opponent:null}]};
     if (path.startsWith("/players")) return demoPlayers(new URLSearchParams(path.split("?")[1]||"").get("team"));
     if (path.startsWith("/record")) return demoRecord; if (path.startsWith("/picks")) return demoPicks; return {games: demoGames}; }
@@ -838,7 +885,106 @@ function gameCard(g,upcoming,sl){
     :`${g.kickoff_et?to12(g.kickoff_et)+" ET":g.date}${lineText(g)?" · Vegas "+lineText(g):""}`;
   return `<section class="gcard"><header><div class="gt">${logo(g.away_team)}${g.away_team}<i>@</i>${logo(g.home_team)}${g.home_team}</div><div class="ko">${when}</div></header>
     ${teamRow(g,"away",upcoming,sl)}${teamRow(g,"home",upcoming,sl)}
-    ${g.flagged?`<div class="gfoot"><span class="chip gapc" title="Model minus market, in points. In backtests the model trails the market, so a gap is usually the model missing something.">⚑ ${gap}-pt gap · the model is higher on ${full(lead)}</span></div>`:""}</section>`;
+    ${g.flagged||upcoming?`<div class="gfoot">${g.flagged?`<span class="chip gapc" title="Model minus market, in points. In backtests the model trails the market, so a gap is usually the model missing something.">⚑ ${gap}-pt gap · the model is higher on ${full(lead)}</span>`:""}${upcoming&&g.game_id?`<button type="button" class="linkbtn" data-preview="${esc(g.game_id)}">Full preview →</button>`:""}</div>`:""}</section>`;
+}
+/* ---- Game preview: one game, everything the lab knows ---- */
+const PV={game:store.get("preview_game")||""};
+const tcol=c=>teamColor(c)&&teamColor(c)!=="#000000"?teamColor(c):"var(--surface-3)";
+function splitBar(label,sub,hp,home,away){
+  if(hp==null) return `<div class="pv-bar"><div class="lab"><b>${label}</b>${sub}</div><div class="when">Not available</div></div>`;
+  const a=Math.round((1-hp)*100), h=100-a;
+  return `<div class="pv-bar"><div class="lab"><b>${label}</b>${sub}</div><div class="pv-split" role="img" aria-label="${label}: ${away} ${a}%, ${home} ${h}%">
+    <i style="width:${a}%;background:${tcol(away)}">${a>=14?away+" "+a+"%":""}</i><i style="width:${h}%;background:${tcol(home)}">${h>=14?home+" "+h+"%":""}</i></div></div>`;
+}
+function countdown(date,ko){ const m=/^(\d{1,2}):(\d{2})$/.exec(ko||""); if(!m) return "";
+  const t=Date.parse(`${date}T${m[1].padStart(2,"0")}:${m[2]}:00-05:00`); if(isNaN(t)) return ""; const mins=Math.round((t-Date.now())/60000);
+  if(mins<=0) return mins>-240?"In progress or just finished":""; return mins<120?`Kickoff in ${mins} min`:mins<2880?`Kickoff in ${Math.round(mins/60)} hours`:`Kickoff in ${Math.round(mins/1440)} days`; }
+function cmpRow(label,a,h,fmt,higherBetter=true){
+  if(a==null||h==null) return "";
+  const better=a===h?"":((a>h)===higherBetter?"a":"h");
+  return `<tr><td class="${better==="a"?"better":""}">${fmt(a)}</td><td class="k">${label}</td><td class="${better==="h"?"better":""}">${fmt(h)}</td></tr>`;
+}
+function formChips(list){ return list.length?`<div class="pv-form">${list.map(x=>`<span class="${x.result}" title="${x.date} ${x.home?"vs":"at"} ${full(x.opponent)}, ${x.for}-${x.against}"><b>${x.result}</b>${x.home?"":"@"}${x.opponent} ${x.for}-${x.against}</span>`).join("")}</div>`:`<div class="when">No finished games yet.</div>`; }
+function previewView(games,d,pl){
+  const g=d.game, H=g.home_team, A=g.away_team, th=d.teams.home||{}, ta=d.teams.away||{};
+  const rec=t=>t&&t.games?`${t.wins}-${t.losses}${t.ties?"-"+t.ties:""}`:"";
+  const k=d.kalshi&&d.kalshi.sides, kh=k&&k[H], ka=k&&k[A];
+  const kHome=kh&&kh.mid!=null&&ka&&ka.mid!=null?kh.mid/(kh.mid+ka.mid):(g.market_home_prob??null);
+  const mH=d.model.home_prob, vH=d.vegas&&d.vegas.home_prob;
+  const fav=p=>p==null?"":p>=.5?H:A, pp=(p,t)=>p==null?"–":Math.round((t===H?p:1-p)*100)+"%";
+  const picker=`<div class="pv-pick"><label class="fld" style="margin:0;flex:1 1 280px">Game<select id="pvSel">${games.map(x=>`<option value="${esc(x.game_id)}" ${x.game_id===g.game_id?"selected":""}>${x.away_team} @ ${x.home_team} · ${dayLabel(x.date)} ${x.kickoff_et?to12(x.kickoff_et)+" ET":""}</option>`).join("")}</select></label></div>`;
+  const hero=`<section class="pv-hero" style="--ca:${tcol(A)};--ch:${tcol(H)}">
+    <div class="tm">${logo(A,"")}<b>${esc(full(A))}</b><span>${rec(ta)} · away</span></div>
+    <div class="mid"><b>@</b>${dayLabel(g.date)}<br>${g.kickoff_et?to12(g.kickoff_et)+" ET":""}<br><span style="color:var(--mint)">${countdown(g.date,g.kickoff_et)}</span><br>Week ${g.week}</div>
+    <div class="tm">${logo(H,"")}<b>${esc(full(H))}</b><span>${rec(th)} · home</span></div></section>`;
+
+  // 1. three opinions
+  const gap=mH!=null&&kHome!=null?Math.round(Math.abs(mH-kHome)*100):null, lean=mH!=null&&kHome!=null?(mH>kHome?H:A):null;
+  const agree=kHome!=null&&vH!=null?Math.round(Math.abs(kHome-vH)*100):null;
+  let say="";
+  if(kHome!=null) say=`The market makes <b>${full(fav(kHome))}</b> a ${pp(kHome,fav(kHome))} favorite`+(agree!=null?`, and Vegas ${agree<=2?"agrees (within "+agree+" pts)":"differs by "+agree+" pts"}.`:".");
+  if(gap!=null) say+= gap<5?` The model is close to the market (${gap} pts apart), so there is no real disagreement here.`
+    :` The model is <b>${gap} pts higher on ${full(lean)}</b> (${pp(mH,lean)} vs ${pp(kHome,lean)}). That is the kind of gap the Biggest gaps tab flags.`;
+  const line=d.vegas?`<p class="note" style="margin:6px 0 0">Vegas line: ${H} ${d.vegas.spread_home>0?"−"+d.vegas.spread_home:"+"+Math.abs(d.vegas.spread_home)}, total ${d.vegas.total}. Moneyline ${H} ${d.vegas.home_moneyline>0?"+":""}${d.vegas.home_moneyline} / ${A} ${d.vegas.away_moneyline>0?"+":""}${d.vegas.away_moneyline} (${d.vegas.overround_pct}% built-in margin, removed above).</p>`:"";
+  const opinions=chartCard("Who wins? Three opinions","Each bar splits 100% between the two teams.",
+    `<div class="pv-bars">${splitBar("Kalshi",kh&&ka&&ka.bid!=null&&kh.bid!=null?`<br>${Math.round(ka.bid*100)}–${Math.round(ka.ask*100)}¢ / ${Math.round(kh.bid*100)}–${Math.round(kh.ask*100)}¢`:"",kHome,H,A)}
+      ${splitBar("Vegas","<br>no-vig moneyline",vH,H,A)}${splitBar("This model","<br>model v2",mH,H,A)}</div><p class="pv-say">${say}</p>${line}`);
+
+  // 2. why the model leans
+  const reason=(d.model.reason||"").split(/;\s+|\.\s+/).map(x=>x.trim().replace(/\.$/,"")).filter(Boolean);
+  const why=chartCard(`Why the model says ${pp(mH,fav(mH))} ${fav(mH)}`,"The inputs behind the model's number, in plain English.",
+    reason.length?`<ul class="pv-list">${reason.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>`:`<div class="when">No explanation saved. Run <code>python -m nfl_market.predict</code>.</div>`);
+
+  // 3. trust check
+  const tr=d.track_record||{}, b=tr.bucket, s=tr.season||{}, inj=d.injuries||{};
+  const trust=chartCard("Before you trust the gap","What has happened before, and what the model can't see.",
+    `<ul class="pv-list">
+      ${b&&b.n?`<li>When the model disagreed with Kalshi by <b>${b.label}</b> this season, its side won <b>${b.wins} of ${b.n}</b> (${pct(b.win_rate)}) at an average price of ${Math.round(b.avg_price*100)}¢: <b>${b.units>=0?"+":"−"}${Math.abs(b.units).toFixed(2)} units</b> after fees.</li>`:gap!=null&&gap<5?`<li>The gap is under 5 pts, so the paper-trading rule wouldn't bet this game.</li>`:""}
+      ${s.n_trades?`<li>All paper trades this season: ${s.wins} of ${s.n_trades} won, <b>${s.units>=0?"+":"−"}${Math.abs(s.units).toFixed(2)} units</b>. ${Math.abs(s.units)<(s.typical_swing||0)?"That is within normal luck either way.":""}</li>`:""}
+      <li>Injury report: ${inj.known?`${H} has ${inj.home_out_n??0} players out or doubtful${inj.home_qb_out?", <b>including the starting QB</b>":""}; ${A} has ${inj.away_out_n??0}${inj.away_qb_out?", <b>including the starting QB</b>":""}.`:"not loaded for this game."}</li>
+      <li>The model doesn't know about weather, late scratches or news after its last run (${ago(d.model.updated_at)||"unknown"}). Markets do.</li>
+      <li>${d.ledger.length?`Logged in the ledger before kickoff (${d.ledger.length} entr${d.ledger.length>1?"ies":"y"}, last: model ${pct(d.ledger[d.ledger.length-1].model_home_prob)} ${H}). It will be graded after the game.`:`Not in your local ledger yet. Run <code>make ledger</code> before kickoff to lock this forecast in.`}</li>
+    </ul>`);
+
+  // 4. team comparison + form
+  const f1s=v=>(+v).toFixed(1), f3s=v=>(v>=0?"+":"")+(+v).toFixed(3), rk=v=>"#"+v;
+  const cmp=`<table class="pv-cmp"><tbody><tr><td><b>${logo(A)}${A}</b></td><td class="k"></td><td><b>${logo(H)}${H}</b></td></tr>
+    ${cmpRow("Points / game",ta.ppg,th.ppg,f1s)}${cmpRow("Allowed / game",ta.papg,th.papg,f1s,false)}
+    ${cmpRow("Offense EPA / play",ta.off_epa_play,th.off_epa_play,f3s)}${cmpRow("Offense rank",ta.off_epa_rank,th.off_epa_rank,rk,false)}
+    ${cmpRow("Defense EPA / play",ta.def_epa_play,th.def_epa_play,f3s,false)}${cmpRow("Defense rank",ta.def_epa_rank,th.def_epa_rank,rk,false)}
+    ${cmpRow("Pass yds / game",ta.pass_ypg,th.pass_ypg,f1s)}${cmpRow("Rush yds / game",ta.rush_ypg,th.rush_ypg,f1s)}
+    ${cmpRow("Pass yds allowed",ta.pass_allowed_ypg,th.pass_allowed_ypg,f1s,false)}${cmpRow("Rush yds allowed",ta.rush_allowed_ypg,th.rush_allowed_ypg,f1s,false)}</tbody></table>
+    <p class="note" style="margin:6px 0 0">Green = better. EPA = expected points added per play (offense: higher is better; defense: lower is better). Rank 1 = best of 32.</p>`;
+  const h2h=d.head_to_head.length?`<ul class="pv-list">${d.head_to_head.map(x=>`<li>${x.date.slice(0,4)}: ${x.away} ${x.away_score} @ ${x.home} ${x.home_score}</li>`).join("")}</ul>`:`<div class="when">No meetings since 2018 in the database.</div>`;
+  const form=`<div class="pv-formlbl">${logo(A)}${full(A)} <span style="font-weight:400;color:var(--text-secondary)">· last ${d.recent.away.length}</span></div>${formChips(d.recent.away)}<div style="height:10px"></div><div class="pv-formlbl">${logo(H)}${full(H)} <span style="font-weight:400;color:var(--text-secondary)">· last ${d.recent.home.length}</span></div>${formChips(d.recent.home)}
+    <h4 style="margin:14px 0 2px">Recent meetings</h4>${h2h}`;
+  const teamsSec=`<div class="cgrid">${chartCard("Season stats, side by side","Regular season so far.",cmp)}${chartCard("Recent form","Most recent first. Hover a result for the date.",form)}</div>`;
+
+  // 5. players + matchups
+  const pcards=list=>list.map(pl=>playerCard({name:pl.player,team:pl.team,pos:pl.position,headshot:pl.headshot_url,sub:`${pl.games} games`,tiles:statTiles(pl)})).join("");
+  const playersSec=(d.players.home.length||d.players.away.length)?`<h3 class="sh pv-sec">Key players</h3><p class="note" style="margin:0">Top 4 per team by yards per game.</p><div class="pgrid">${pcards(d.players.away)}${pcards(d.players.home)}</div>`
+    :`<h3 class="sh pv-sec">Key players</h3><div class="empty">No player stats saved. Run <code>python -m nfl_market.collect.stats_pull</code>.</div>`;
+  const mmSec=d.matchups.length?`<h3 class="sh pv-sec">Matchup angles</h3><p class="note" style="margin:0">Productive players facing a defense that gives up a lot to their position. Descriptive only: books price these too.</p><div class="pgrid">${groupByPlayer(d.matchups).map(matchupCard).join("")}</div>`:"";
+
+  // 6. paper bet + parlay
+  const betSide=(t,s)=>{ if(!s||s.price==null) return `<div><b class="big">${t}</b><span class="when">No Kalshi price saved.</span></div>`;
+    const r=priceSingle(s.price,10,s.model_prob); const be=(r.breakeven*100).toFixed(1);
+    return `<div><b class="big">${logo(t)}${t} at ${Math.round(s.price*100)}¢</b>$10 buys ${r.contracts} contracts (${money(r.total)} with fee) and pays ${money(r.payout)} if ${t} wins.
+      <br>Break-even chance: <b>${be}%</b>. Model says ${pct(s.model_prob)}${s.model_prob!=null?` (${s.model_prob*100>+be?"above":"below"} break-even)`:""}.</div>`; };
+  const betSec=chartCard("Paper bet, $10","What a single Kalshi contract would cost and pay right now. Nothing is placed.",
+    `<div class="pv-bet">${betSide(A,ka)}${betSide(H,kh)}</div><p class="note" style="margin:8px 0 0">Being above break-even only matters if the model's number is right, and it has trailed the market in every backtest. <button type="button" class="linkbtn" data-jump="slip">Open the Paper slip →</button></p>`);
+  const plRows=pl&&pl.combos&&pl.combos.length?`<table><thead><tr><th>Legs</th><th class="num">Chance all hit</th><th class="num">If independent</th><th class="num">Fair pays</th></tr></thead><tbody>
+    ${pl.combos.slice(0,6).map(x=>`<tr><td>${esc(x.legs)}</td><td class="num">${(x.joint_p*100).toFixed(1)}%</td><td class="num">${(x.naive_p*100).toFixed(1)}%</td><td class="num">${x.fair_x.toFixed(1)}×</td></tr>`).join("")}</tbody></table>`:`<div class="when">Parlay simulation not available for this game.</div>`;
+  const parlaySec=chartCard("Most likely same-game parlays","2 to 3 legs, simulated from past games with this spread and total.",
+    `<div class="tscroll">${plRows}</div><p class="note" style="margin:8px 0 0">Legs that move together hit more often than multiplying suggests, and books know it. <button type="button" class="linkbtn" data-jump="parlay">Open the Parlay lab →</button></p>`);
+
+  const liveSec=`<div class="banner" style="margin-top:16px"><b>During the game:</b> run <code>make live</code> in a terminal. It logs this lab's in-game win probability next to Kalshi's price every 5 seconds, and the <button type="button" class="linkbtn" data-jump="live">In-game model</button> tab charts them. Paper only: nothing is ever bet.</div>`;
+
+  return picker+hero+`<div class="cgrid">${opinions}${why}</div>${trust}`+teamsSec+playersSec+mmSec+`<div class="cgrid" style="margin-top:16px">${betSec}${parlaySec}</div>`+liveSec+`<p class="note">${esc(d.note)}</p>`;
+}
+function wirePreview(){
+  const s=$("#pvSel"); if(s) s.addEventListener("change",()=>{ PV.game=s.value; store.set("preview_game",PV.game); render("preview"); });
+  document.querySelectorAll("#view [data-jump]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.jump)));
 }
 function gamesCards(games,upcoming,slipMap){
   if(!games.length) return `<div class="empty">No games to show.</div>`;
@@ -1053,6 +1199,8 @@ async function loadStatus(){
     el.innerHTML=`<span class="st">Prices: <b>${p||"never"}</b>${stale?" ⚠":""}</span><span class="st st-pred">Predictions: <b>${m||"never"}</b></span><span class="st">Paper only · not betting advice</span>`; el.title=stale?"Prices may be out of date. Run: python -m nfl_market.collect.kalshi_pull --series KXNFLGAME":""; }catch(e){ el.innerHTML='<span class="st">Paper only · not betting advice</span>'; }
   setHdr();
 }
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-preview]"); if(!b) return;
+  PV.game=b.dataset.preview; store.set("preview_game",PV.game); go("preview"); });
 async function go(view){
   document.querySelectorAll("nav button").forEach(x=>{ const on=x.dataset.view===view; x.setAttribute("aria-selected",on); x.tabIndex=on?0:-1; });
   $("#view").setAttribute("aria-labelledby","tab-"+view);
@@ -1060,7 +1208,7 @@ async function go(view){
   document.body.classList.toggle("onslip",view==="slip");
   store.set("last_view",view); window.scrollTo({top:0}); await render(view);
 }
-const TITLES={overview:["Overview","Model vs market, at a glance"],upcoming:["Games","Upcoming games, with the model's and Kalshi's view"],picks:["Biggest gaps","Where the model and Kalshi disagree most"],
+const TITLES={overview:["Overview","Model vs market, at a glance"],preview:["Game preview","Everything the lab knows about one game, in one place"],upcoming:["Games","Upcoming games, with the model's and Kalshi's view"],picks:["Biggest gaps","Where the model and Kalshi disagree most"],
   slip:["Paper slip","What a bet would cost and pay. Nothing is placed"],parlay:["Parlay lab","Same-game combinations, priced from a simulation of the game"],live:["In-game model","This model's win probability beside Kalshi's price, logged during real games"],backtest:["Backtest","Simple rules replayed on 10 seasons of prices. Paper only"],report:["Report card","The model against the Vegas line, tested honestly"],ledger:["Live ledger","Forecasts locked before kickoff, graded after"],
   record:["Paper trades","Pretend trades at the ask, after fees"],completed:["Results","Finished games: what each side said, and who won"],matchups:["Matchups","Soft defenses meeting productive players"],
   teams:["Teams","Season stats, sortable"],guide:["Guide","How to use the lab"]};
@@ -1089,6 +1237,10 @@ async function render(view){
     else if(view==="backtest"){ const bt=await api("/backtest"); html=backtestView(bt); after=()=>wireBacktest(bt); }
     else if(view==="report"){ html=reportView(await api("/report")); after=wireReport; }
     else if(view==="picks"){ html=picksView(await api("/picks?limit=5")); after=wirePills; }
+    else if(view==="preview"){ const gd=(await api("/games?status=upcoming&limit=60")).games;
+      if(!gd.length) throw new Error("/games"); if(!gd.some(g=>g.game_id===PV.game)) PV.game=gd[0].game_id;
+      const [pv,pl]=await Promise.all([api("/preview/"+encodeURIComponent(PV.game)),soft("/parlay/build?game_id="+encodeURIComponent(PV.game)+"&max_legs=3&top=6&sort=joint_p")]);
+      html=previewView(gd,pv,pl); after=wirePreview; }
     else { const d=await api(`/games?status=${view}&limit=50`); let sl=null;
       if(view==="upcoming"){ try{ const s=await api("/slip/markets"); sl={}; s.games.forEach(x=>{ sl[`${x.date}|${x.away_team}|${x.home_team}`]=x; }); }catch(e){ sl=null; } }
       html=gamesCards(d.games, view==="upcoming", sl); after=wirePills; }
