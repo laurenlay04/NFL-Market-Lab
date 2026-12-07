@@ -80,36 +80,169 @@ Slope **1.040** (95% 0.965 to 1.122), intercept -0.047 (-0.111 to +0.015). Price
 
 These are de-vigged fair prices, not prices you can trade at, so this shows whether the bias exists, not whether it pays.
 
-## Favorite-longshot test, Kalshi (2026-12-06)
+## Parlay simulator validation (2026-12-06)
 
-Kalshi pre-kickoff prices, 139 games. Small sample: read intervals, not point estimates.
+3663 games, seasons 2012-2025, 242536 same-game combinations (2-3 legs). Pool = earlier seasons only. Ran in 30s.
 
-Slope 1.233 (95% 0.791 to 1.808), intercept -0.297. Prices are consistent with honest (slope 1, intercept 0).
+| | Brier (lower is better) |
+|---|---|
+| Simulation | 0.12482 |
+| Multiply the odds | 0.13527 |
 
-Buying each side at the ask, fees included:
+Simulation better by 0.01045 (95% 0.01021 to 0.01070) per combination, averaged over games.
 
-| Ask range | Contracts | Avg ask | Win rate | Return | 95% interval |
+Where correlation matters most, by how much the simulation says the legs move together (lift = joint / product):
+
+| Lift bucket | Combos | Actually hit | Simulation said | Multiplying said |
+|---|---|---|---|---|
+| 0 to 0.8 | 120762 | 6.4% | 5.7% | 17.3% |
+| 0.8 to 0.95 | 1986 | 25.6% | 21.3% | 24.7% |
+| 0.95 to 1.05 | 43174 | 24.9% | 24.2% | 24.2% |
+| 1.05 to 1.3 | 17559 | 21.3% | 19.4% | 16.4% |
+| 1.3 to 1.7 | 44425 | 34.7% | 34.1% | 22.7% |
+| 1.7 to 99 | 14630 | 25.6% | 25.2% | 12.3% |
+
+## Model shootout (2026-12-06)
+
+1865 regular-season games 2019-2025, walk-forward, 2026 holdout locked. Brier: lower is better; gain vs market is in log loss, positive = beats the market, with a 95% paired-bootstrap interval.
+
+| Model | Brier | Log loss | Accuracy | Gain vs market [95% CI] |
+|---|---|---|---|---|
+| market | 0.2105 | 0.6084 | 66.5% | (the benchmark) |
+| elo | 0.2232 | 0.6383 | 63.4% | -0.0299 [-0.0400, -0.0204] |
+| current | 0.2228 | 0.6368 | 63.3% | -0.0284 [-0.0374, -0.0192] |
+| ridge | 0.2237 | 0.6386 | 64.1% | -0.0302 [-0.0389, -0.0213] |
+| gbm | 0.2259 | 0.6431 | 62.7% | -0.0347 [-0.0442, -0.0248] |
+| gbm+market | 0.2137 | 0.6157 | 64.8% | -0.0073 [-0.0134, -0.0015] |
+| blend | 0.2108 | 0.6092 | 66.4% | -0.0008 [-0.0025, +0.0010] |
+
+Against the current model: ridge -0.0018 [-0.0078, +0.0041]; gbm -0.0063 [-0.0132, +0.0005] (log-loss gain, positive = better than current).
+Best market-free model used in the blend: current.
+
+## Strategy backtest (2026-12-06)
+
+2628 games 2016-2025, closing moneylines, flat 1-unit bets, average overround 3.2%. Predictions are walk-forward.
+
+| Rule | Bets | Win rate | Return per unit [95% CI] | At fair price | Sharpe | Max drawdown | Random bets did as well |
+|---|---|---|---|---|---|---|---|
+| Model edge: current | 1896 | 41.1% | -5.6% [-11.8, +0.5] | -2.7% | -0.59 | 164u | 72% |
+| Model edge: ridge | 1896 | 36.9% | -8.8% [-14.8, -2.9] | -5.9% | -0.89 | 192u | 98% |
+| Model edge: gbm | 2006 | 41.1% | -8.6% [-13.9, -3.0] | -5.7% | -0.94 | 182u | 96% |
+| Model edge: blend | 94 | 62.8% | -5.6% [-21.2, +10.0] | -3.0% | -0.31 | 10u | 54% |
+| Favorites 60-80% | 1542 | 69.2% | -3.1% [-6.6, +0.1] | -0.1% | -0.60 | 51u | 36% |
+| Longshots under 30% | 910 | 19.9% | -14.2% [-25.2, -2.4] | -11.4% | -0.75 | 132u | 100% |
+| Every home team | 2628 | 54.6% | -4.9% [-8.8, -1.0] | -1.9% | -0.78 | 143u | 65% |
+| Every underdog | 2628 | 33.3% | -5.6% [-11.0, -0.3] | -2.7% | -0.63 | 187u | 78% |
+
+## In-game win probability model (2026-12-06)
+
+Trained on 2016-2022 (278,571 plays), tested on 2023-2025 (122,556 plays, games never seen). Brier, lower is better.
+
+| Slice | Plays | This model | nflfastR | Pregame line only |
+|---|---|---|---|---|
+| all plays | 122,556 | 0.1538 | 0.1621 | 0.2102 |
+| last 5 min | 13,989 | 0.0906 | 0.0813 | 0.2173 |
+| Q4 before last 5 | 19,580 | 0.1085 | 0.1062 | 0.2103 |
+| Q3 | 27,826 | 0.1419 | 0.1454 | 0.2092 |
+| Q2 | 33,600 | 0.1738 | 0.1866 | 0.2087 |
+| Q1 | 27,561 | 0.2057 | 0.2298 | 0.2095 |
+
+Calibration of this model on the test plays (said vs happened): 3% to 6%; 15% to 18%; 25% to 28%; 35% to 38%; 45% to 48%; 55% to 58%; 65% to 67%; 75% to 75%; 85% to 83%; 97% to 95%
+
+## In-game win probability model (2026-12-06)
+
+Trained on 2016-2022 (278,571 plays), tested on 2023-2025 (122,556 plays, games never seen). Brier, lower is better.
+
+| Slice | Plays | This model | nflfastR | Pregame line only |
+|---|---|---|---|---|
+| all plays | 122,556 | 0.1538 | 0.1621 | 0.2102 |
+| last 5 min | 13,989 | 0.0906 | 0.0813 | 0.2173 |
+| Q4 before last 5 | 19,580 | 0.1085 | 0.1062 | 0.2103 |
+| Q3 | 27,826 | 0.1419 | 0.1454 | 0.2092 |
+| Q2 | 33,600 | 0.1738 | 0.1866 | 0.2087 |
+| Q1 | 27,561 | 0.2057 | 0.2298 | 0.2095 |
+
+Calibration of this model on the test plays (said vs happened): 3% to 6%; 15% to 18%; 25% to 28%; 35% to 38%; 45% to 48%; 55% to 58%; 65% to 67%; 75% to 75%; 85% to 83%; 97% to 95%
+
+## Run 2026-12-06 (walk-forward, holdout locked)
+
+2628 games, seasons 2016-2025. Baseline: raw Vegas moneyline probability (vig removed). 17 hypotheses tested together: batch 1 (14, declared in advance) plus batch 2 (3, declared after batch 1 came back null).
+
+- Placebo check: random noise features reached p<0.05 in 6/100 in-sample tests and 0/100 walk-forward tests (about 5 expected).
+- Power check (a REAL edge planted in 20% of games; share of runs the in-sample / walk-forward test found it): 2 pts 12% / 0%, 5 pts 60% / 0%, 10 pts 100% / 28%.
+
+| Hypothesis | Games affected | In-sample p | BH q | Walk-forward gain (log loss) | Verdict |
 |---|---|---|---|---|---|
-| 10%-20% | 12 | 16% | 8% | -51.3% | -100.0% to +53.9% |
-| 20%-30% | 36 | 25% | 28% | +5.0% | -47.8% to +61.2% |
-| 30%-40% | 45 | 36% | 29% | -22.4% | -57.8% to +13.5% |
-| 40%-50% | 38 | 44% | 42% | -7.1% | -41.0% to +27.9% |
-| 50%-60% | 36 | 55% | 53% | -6.2% | -35.9% to +22.4% |
-| 60%-70% | 53 | 64% | 70% | +6.3% | -13.7% to +24.0% |
-| 70%-80% | 34 | 74% | 76% | +1.0% | -18.5% to +17.5% |
-| 80%-90% | 18 | 83% | 78% | -7.7% | -33.3% to +12.2% |
+| team_resid_diff | 100% | 0.154 | 0.808 | +0.0004 [-0.0007, +0.0015] | no evidence |
+| west_away_early | 10% | 0.226 | 0.808 | +0.0002 [-0.0008, +0.0013] | no evidence |
+| h2h | 57% | 0.241 | 0.808 | +0.0002 [-0.0009, +0.0012] | no evidence |
+| dome_visitor_cold | 3% | 0.244 | 0.808 | +0.0003 [-0.0007, +0.0014] | no evidence |
+| primetime | 19% | 0.275 | 0.808 | +0.0003 [-0.0009, +0.0014] | no evidence |
+| qb_change_diff | 16% | 0.309 | 0.808 | +0.0002 [-0.0007, +0.0011] | no evidence |
+| streak_diff | 62% | 0.333 | 0.808 | +0.0002 [-0.0008, +0.0011] | no evidence |
+| qb_exp_diff | 99% | 0.428 | 0.903 | -0.0003 [-0.0016, +0.0009] | no evidence |
+| div_game | 36% | 0.478 | 0.903 | -0.0002 [-0.0014, +0.0009] | no evidence |
+| revenge_diff | 27% | 0.573 | 0.974 | -0.0000 [-0.0011, +0.0010] | no evidence |
+| last_margin_diff | 90% | 0.633 | 0.978 | +0.0001 [-0.0008, +0.0010] | no evidence |
+| wind_hi | 8% | 0.836 | 1.000 | -0.0004 [-0.0014, +0.0007] | no evidence |
+| rest_diff | 34% | 0.894 | 1.000 | -0.0000 [-0.0010, +0.0009] | no evidence |
+| cold | 4% | 0.897 | 1.000 | +0.0001 [-0.0008, +0.0010] | no evidence |
+| short_rest_diff | 13% | 0.951 | 1.000 | -0.0003 [-0.0015, +0.0008] | no evidence |
+| bye_diff | 21% | 0.965 | 1.000 | -0.0000 [-0.0009, +0.0009] | no evidence |
+| qb_resid_diff | 100% | 1.000 | 1.000 | -0.0001 [-0.0012, +0.0009] | no evidence |
 
-## Kalshi vs Vegas (2026-12-06)
+In-sample p asks whether the idea explains outcomes beyond the market at all. Walk-forward gain asks whether it would have improved real out-of-sample predictions. Gain > 0 means better than the raw market; intervals including 0 are no evidence. A non-significant result is weak evidence of absence when the power above is low.
 
-139 games with both prices and a result. Small sample: trust the intervals, not the point estimates.
 
-| | Kalshi | Vegas |
-|---|---|---|
-| Brier | 0.2008 | 0.2014 |
-| Log loss | 0.5876 | 0.5886 |
+## Favorite-longshot test, Vegas history (2026-12-06)
 
-Kalshi scores better, but the paired difference in log loss (Kalshi minus Vegas, positive = Kalshi better) is +0.0010 [-0.0037, +0.0052], p = 0.63.
+Vegas moneylines (vig removed), 5051 regular-season games, 2006-2025. Both sides of every game counted in the buckets.
 
-Average gap between the two prices: 0.9 points. Weight on Kalshi's disagreement c = **1.94** (95% -6.51 to 11.65); 0 means Vegas is right, 1 means Kalshi is.
+| Price range | Sides | Avg price | Actually won | Gap (pts) | 95% interval |
+|---|---|---|---|---|---|
+| 0%-10% | 48 | 8.4% | 4.2% | -4.3 | 1.2% to 14.0% |
+| 10%-20% | 536 | 15.8% | 14.6% | -1.2 | 11.8% to 17.8% |
+| 20%-30% | 1268 | 25.3% | 24.2% | -1.1 | 21.9% to 26.6% |
+| 30%-40% | 1681 | 35.2% | 37.0% | +1.8 | 34.7% to 39.3% |
+| 40%-50% | 1492 | 44.5% | 44.9% | +0.4 | 42.4% to 47.4% |
+| 50%-60% | 1544 | 55.3% | 54.9% | -0.4 | 52.4% to 57.4% |
+| 60%-70% | 1681 | 64.8% | 63.0% | -1.8 | 60.7% to 65.3% |
+| 70%-80% | 1268 | 74.7% | 75.8% | +1.1 | 73.4% to 78.1% |
+| 80%-90% | 536 | 84.2% | 85.4% | +1.2 | 82.2% to 88.2% |
+| 90%-100% | 48 | 91.6% | 95.8% | +4.3 | 86.0% to 98.8% |
 
-Buying the cheaper side whenever the gap is 3+ points: too few trades to measure.
+Slope **1.040** (95% 0.965 to 1.122), intercept -0.047 (-0.111 to +0.015). Prices are consistent with honest (slope 1, intercept 0).
+
+These are de-vigged fair prices, not prices you can trade at, so this shows whether the bias exists, not whether it pays.
+
+## Model shootout (2026-12-06)
+
+1865 regular-season games 2019-2025, walk-forward, 2026 holdout locked. Brier: lower is better; gain vs market is in log loss, positive = beats the market, with a 95% paired-bootstrap interval.
+
+| Model | Brier | Log loss | Accuracy | Gain vs market [95% CI] |
+|---|---|---|---|---|
+| market | 0.2105 | 0.6084 | 66.5% | (the benchmark) |
+| elo | 0.2232 | 0.6383 | 63.4% | -0.0299 [-0.0400, -0.0204] |
+| current | 0.2228 | 0.6368 | 63.3% | -0.0284 [-0.0374, -0.0192] |
+| ridge | 0.2237 | 0.6386 | 64.1% | -0.0302 [-0.0389, -0.0213] |
+| gbm | 0.2257 | 0.6429 | 63.1% | -0.0345 [-0.0440, -0.0247] |
+| gbm+market | 0.2138 | 0.6159 | 64.8% | -0.0075 [-0.0136, -0.0018] |
+| blend | 0.2108 | 0.6092 | 66.4% | -0.0008 [-0.0025, +0.0010] |
+
+Against the current model: ridge -0.0018 [-0.0078, +0.0041]; gbm -0.0061 [-0.0132, +0.0008] (log-loss gain, positive = better than current).
+Best market-free model used in the blend: current.
+
+## Strategy backtest (2026-12-06)
+
+2628 games 2016-2025, closing moneylines, flat 1-unit bets, average overround 3.2%. Predictions are walk-forward.
+
+| Rule | Bets | Win rate | Return per unit [95% CI] | At fair price | Sharpe | Max drawdown | Random bets did as well |
+|---|---|---|---|---|---|---|---|
+| Model edge: current | 1896 | 41.1% | -5.6% [-11.8, +0.5] | -2.7% | -0.59 | 164u | 72% |
+| Model edge: ridge | 1896 | 36.9% | -8.8% [-14.8, -2.9] | -5.9% | -0.89 | 192u | 98% |
+| Model edge: gbm | 2026 | 41.3% | -8.1% [-13.8, -2.4] | -5.2% | -0.90 | 175u | 96% |
+| Model edge: blend | 94 | 62.8% | -5.6% [-21.3, +10.3] | -3.0% | -0.31 | 10u | 53% |
+| Favorites 60-80% | 1542 | 69.2% | -3.1% [-6.4, +0.0] | -0.1% | -0.60 | 51u | 35% |
+| Longshots under 30% | 910 | 19.9% | -14.2% [-25.4, -1.9] | -11.4% | -0.75 | 132u | 100% |
+| Every home team | 2628 | 54.6% | -4.9% [-9.1, -0.8] | -1.9% | -0.78 | 143u | 60% |
+| Every underdog | 2628 | 33.3% | -5.6% [-11.1, -0.5] | -2.7% | -0.63 | 187u | 76% |

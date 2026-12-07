@@ -1,0 +1,25 @@
+name: demo-site
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the demo page (made-up data, no API)
+        run: |
+          mkdir site
+          sed 's|const DEMO = new URLSearchParams(location.search).has("demo");|const DEMO = true;|' nfl_market/static/index.html > site/index.html
+          cp nfl_market/guide.json site/guide
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deployment
+        uses: actions/deploy-pages@v4

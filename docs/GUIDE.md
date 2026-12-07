@@ -203,6 +203,61 @@ A pretend bet slip. Pick a live Kalshi price (or type your own), enter a stake, 
 - Your chance is only as good as your evidence. In backtests this model's chances were worse than the market's, so test an idea on past games before believing it.
 - This is a calculator, not advice. It places no bets and Claude and this project do not recommend any.
 
+## Parlay lab
+
+Same-game combinations for one upcoming game, with the chance that every leg wins together, worked out by simulating the game thousands of times. Paper analysis only: nothing is placed.
+
+**How to read it**
+
+1. Pick a game, the most legs a combination can have, and how to rank the list.
+2. "Chance" is how often all legs won together in the simulated games. "If independent" is what you get by multiplying each leg's chance, which is how many parlay calculators work.
+3. "Linked" is the ratio of the two. Above 1 means the legs tend to win together, for example a favorite covering and winning outright. The simulator was checked on 2012 to 2025 games and was far closer to real results than multiplying.
+4. Add player props by choosing a stat and typing a chance (from a line or your own view). The lab adds how that stat moves with the game's margin and total, measured on real games.
+5. "Pays" assumes the legs are priced as unrelated. Books price the link, so real payouts are lower. Compare the chance with the fair payout rather than trusting that column.
+
+**Example.** Say the model sees CLE as a 3-point favorite and the total at 40.5. "CLE ML + Under 40.5" might show a 31% chance against 22% if the legs were unrelated, because low-scoring games favor the team that leads. That is a x1.4 link. It says nothing yet about whether any price is good.
+
+**Watch out**
+
+- A high chance is not an edge. It only says how likely the legs are together; whether a price beats that chance is a separate question this tab does not claim to answer.
+- Prop chances are inputs you supply. Only the relationship to the game is measured.
+
+## Backtest
+
+Simple betting rules replayed on ten seasons of closing prices, using the real price including the book's cut. Paper only: it shows what each rule would have done, not what it will do.
+
+**How to read it**
+
+1. Pick a rule to see its running profit in units, where one unit is one $1 bet.
+2. "With the book's price" pays the real odds. "At a fair price" removes the book's cut. The gap between the curves is what the book keeps.
+3. The 95% range under each rule is how much its return could move by luck alone. If the range includes zero, the data cannot tell the rule from chance.
+4. "Luck" is the share of random bets, same count, that did at least as well.
+
+**Example.** "Favorites 60-80%" wins about 69% of the time and loses a few percent a bet with the book's cut, but sits near zero at a fair price. That is what an efficient market looks like: the idea is fine, the price takes the edge.
+
+**Watch out**
+
+- A rule that looks good over 100 bets is usually luck. Look at the range, not the point estimate.
+- All rules use closing prices, which are the sharpest. Real prices earlier in the week can differ.
+
+## In-game model
+
+A win-probability model that updates every play, logged next to Kalshi's price while games are in progress, to measure how quickly the market reprices after a score.
+
+**How to read it**
+
+1. Start the logger during a game with python -m nfl_market.live.logger. It saves a row every few seconds.
+2. The chart shows this model (blue) and Kalshi (orange). Dashed lines mark scoring plays.
+3. "Half the move took" is the time from our feed showing a score until Kalshi covered half its eventual move. Negative means the market moved first.
+4. "Move left after 5s / 20s" is how much of the repricing was still to come that long after our feed showed the score.
+
+**Example.** A touchdown moves the home team from 55% to 72%. If Kalshi has covered half of that 12 seconds after our feed shows it, and 8% of the move is left after 20 seconds, then any gap you see is mostly a delay in the data, not a mistake by the market.
+
+**Watch out**
+
+- A free feed trails the broadcast by several seconds, so early gaps can be the feed's lag, not the market's.
+- This measures speed. It does not claim anyone could profit from it; fees and the bid-ask gap are part of the question.
+
 ## Glossary
 
 - **Probability / chance**: A number from 0% to 100% for how likely something is. 70% means about 7 times in 10.
@@ -225,6 +280,13 @@ A pretend bet slip. Pick a live Kalshi price (or type your own), enter a stake, 
 - **Parlay**: Several bets bundled so every one must win. The chance of winning shrinks with each leg and the payout grows. Higher payout comes from lower chance, not from extra skill.
 - **Correlation (relatedness)**: How much two events tend to happen together. A team winning and its player scoring first are positively related, so both happening is more likely than multiplying the chances suggests.
 - **Implied odds**: A price written the way sportsbooks do: +150 means a 40% chance, -200 means about 67%. Underdogs get a plus sign, favorites a minus.
+- **Same-game correlation**: Legs from one game that rise and fall together. A team winning and covering a spread are almost the same event, so multiplying their odds understates how often both happen.
+- **Linked (lift)**: Simulated chance of all legs divided by the product of each leg's chance. 1.0 means unrelated, 1.5 means they hit together half again as often as multiplying says.
+- **Fair payout**: What a ticket would pay if priced exactly at its true chance, with no fee or margin. 1 divided by the chance.
+- **Sharpe-style ratio**: Average return per bet divided by how much it swings, scaled to a season. Higher is steadier. Near zero or negative means no reliable return.
+- **Drawdown**: The biggest drop from a previous high in running profit. It measures how bad the worst stretch was.
+- **Win probability**: The chance a team wins from the current moment, given score, time left, field position and the pregame line.
+- **Repricing lag**: How many seconds a market takes to move to a new fair level after something happens.
 
 ## Weekly routine
 
