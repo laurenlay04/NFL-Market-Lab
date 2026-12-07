@@ -887,11 +887,13 @@ function priceParlay(prices,probs,stake,rho){
 const SLIP_STATE={single:{src:"",price:57,stake:10,prob:""},legs:[{src:"",price:57,prob:""},{src:"",price:15,prob:""}],rho:0,opts:[]};
 const optByKey=k=>SLIP_STATE.opts.find(o=>o.key===k);
 function slipOptions(d){ return d.games.flatMap(g=>Object.values(g.sides).filter(s=>s.price!=null).map(s=>({
-  key:s.ticker,label:`${s.team} to win · ${g.away_team} @ ${g.home_team} · ${g.date}`,price:s.price,model:s.model_prob,ask:s.price_is_ask}))); }
-const optionsHtml=sel=>`<option value="">Type my own price…</option>`+SLIP_STATE.opts.map(o=>
-  `<option value="${o.key}" ${o.key===sel?"selected":""}>${o.label} · ${Math.round(o.price*100)}¢${o.ask?"":" (last trade)"}</option>`).join("");
+  key:s.ticker,game:`${g.date}|${g.away_team}|${g.home_team}`,label:`${s.team} to win · ${g.away_team} @ ${g.home_team} · ${g.date}`,price:s.price,model:s.model_prob,ask:s.price_is_ask}))); }
+/* `taken`: games already used by OTHER parlay legs. Both sides of a game can't both win, so those options are disabled. */
+const optionsHtml=(sel,taken=new Set())=>`<option value="">Type my own price…</option>`+SLIP_STATE.opts.map(o=>{ const off=o.key!==sel&&taken.has(o.game);
+  return `<option value="${o.key}" ${o.key===sel?"selected":""}${off?" disabled":""}>${o.label} · ${Math.round(o.price*100)}¢${o.ask?"":" (last trade)"}${off?" (game already in this parlay)":""}</option>`; }).join("");
+const legGames=skip=>new Set(SLIP_STATE.legs.filter((l,j)=>j!==skip&&l.src).map(l=>(optByKey(l.src)||{}).game).filter(Boolean));
 function legHtml(l,i,n){ return `<div class="leg" data-i="${i}"><div class="frow">
-  <label class="fld" style="flex:2 1 200px">Leg ${i+1}<select data-f="src">${optionsHtml(l.src)}</select></label>
+  <label class="fld" style="flex:2 1 200px">Leg ${i+1}<select data-f="src">${optionsHtml(l.src,legGames(i))}</select></label>
   <label class="fld">Price (¢)<input data-f="price" type="number" min="1" max="99" step="1" inputmode="decimal" value="${l.price}"></label>
   <label class="fld" title="Optional. Leave blank to trust the market price.">My chance (%)<input data-f="prob" type="number" min="1" max="99" step="1" inputmode="decimal" value="${l.prob}" placeholder="same"></label>
   ${n>1?`<button class="btn" type="button" data-del="${i}" aria-label="Remove leg ${i+1}">Remove</button>`:""}</div></div>`; }
@@ -947,6 +949,8 @@ function updateParlay(){
   $("#rhoBox").innerHTML = SLIP_STATE.legs.length===2 ? `<label class="fld" title="0 means the two events are unrelated. A team winning and its star scoring first move together, so that is positive.">How related are the two legs? <b id="rhoVal" style="color:var(--text-primary)">${(+SLIP_STATE.rho).toFixed(2)}</b>
      <input id="rho" type="range" min="-0.5" max="0.8" step="0.05" value="${SLIP_STATE.rho}" aria-label="Correlation between the two legs"></label>` : "";
   if(I.n<1){ out.innerHTML=`<div class="when">Enter at least one price between 1 and 99 cents.</div>`; return; }
+  const games=SLIP_STATE.legs.map(l=>l.src&&(optByKey(l.src)||{}).game).filter(Boolean);
+  if(new Set(games).size<games.length){ out.innerHTML=`<div class="err">Two legs are from the same game. Only one team can win a game, so that parlay can never hit. Change or remove one of them.</div>`; return; }
   const r=priceParlay(I.prices,I.probs,stake,SLIP_STATE.rho);
   out.innerHTML=`<p class="say">With <b>${r.k}</b> leg${r.k>1?"s":""}, every one has to win. That happens about <b>${(r.pAll*100).toFixed(1)}%</b> of the time, so you would lose your ${money(stake)} the other <b>${((1-r.pAll)*100).toFixed(1)}%</b>.
      If it hits you collect <b>${money(r.payout)}</b> (${smoney(r.profit)}).</p>
