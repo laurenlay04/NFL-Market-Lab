@@ -40,8 +40,9 @@ My question was narrow: **is the NFL moneyline market efficient, or can a model,
    sportsbooks price the link too.
 5. **My own forecasts were overconfident.** On one live game, my 80% ranges contained the result 56-60% of the time. The prediction
    journal exists to catch exactly that.
-6. **A win-probability model trained on play-by-play holds its own.** On 122,556 plays from unseen seasons: Brier 0.154 vs 0.162 for the
-   published nflfastR model and 0.210 for the pregame line alone, better early in games and worse in the last five minutes.
+6. **A home-grown win-probability model is useful but not state of the art.** On 122,556 plays from unseen seasons it scores Brier 0.154,
+   against 0.147 for nflfastR's spread-aware model (the fair comparison, since both use the pregame line) and 0.210 for the line alone.
+   It trails nflfastR in every quarter; an earlier comparison against nflfastR's spread-free column made it look better than it is.
 
 ## What I would do next
 

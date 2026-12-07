@@ -2,7 +2,8 @@
 
 Trained on nflverse play-by-play. Everything is written from the HOME team's point of view so the live feed (which reports
 a home/away score, a clock and a ball position) maps straight in. Evaluated on seasons it never saw, against nflfastR's
-published win-probability column as an outside benchmark.
+published win probabilities as an outside benchmark. The fair comparison is nflfastR's vegas_home_wp, which (like this model)
+uses the pregame spread; home_wp ignores the spread and is shown only for reference.
 
     python -m nfl_market.live.wp_model               # train 2016-2022, test 2023-2025, write the report, save the model for live use
 """
@@ -45,6 +46,7 @@ def load_plays(seasons):
     out = pd.DataFrame(X, columns=FEATS, index=p.index)
     out["y"] = (p.result > 0).astype(float); out["season"] = p.season; out["game_id"] = p.game_id
     out["nflfastr"] = p.home_wp.values
+    out["nflfastr_vegas"] = p.vegas_home_wp.values
     return out.dropna(subset=FEATS)
 
 
@@ -81,17 +83,31 @@ def run(first=2016, last=2025):
     m = fit(tr)
     te["p"] = m.predict_proba(te[FEATS].to_numpy())[:, 1]
     te["pre"] = 1 / (1 + np.exp(-0.145 * te.spread))                       # pregame-only baseline: the line, never updated
-    ok = te.nflfastr.notna(); T = te[ok]
+    ok = te.nflfastr.notna() & te.nflfastr_vegas.notna(); T = te[ok]
     sc = lambda p, y: float(np.mean((p - y) ** 2))
-    rows = [{"slice": "all plays", "plays": len(T), "ours": sc(T.p, T.y), "nflfastR": sc(T.nflfastr, T.y), "pregame line only": sc(T.pre, T.y)}]
-    for b, g in T.groupby(bucket(T.secs), observed=True):
-        rows.append({"slice": str(b), "plays": len(g), "ours": sc(g.p, g.y), "nflfastR": sc(g.nflfastr, g.y), "pregame line only": sc(g.pre, g.y)})
+    rng = np.random.default_rng(0)
+
+    def gap(g, B=1000):
+        """Brier(nflfastR with spread) minus Brier(ours), positive = ours better; 95% interval resampling whole games."""
+        G = g.assign(a=(g.p - g.y) ** 2, b=(g.nflfastr_vegas - g.y) ** 2).groupby("game_id").agg(a=("a", "sum"), b=("b", "sum"), n=("a", "size"))
+        a, b, n = G.a.values, G.b.values, G.n.values
+        bs = [(b[i].sum() - a[i].sum()) / n[i].sum() for i in (rng.integers(0, len(G), len(G)) for _ in range(B))]
+        return (b.sum() - a.sum()) / n.sum(), *np.percentile(bs, [2.5, 97.5])
+
+    def row(name, g):
+        d, lo, hi = gap(g)
+        return {"slice": name, "plays": len(g), "ours": sc(g.p, g.y), "nflfastR_vegas": sc(g.nflfastr_vegas, g.y),
+                "nflfastR_no_spread": sc(g.nflfastr, g.y), "pregame line only": sc(g.pre, g.y), "gain": d, "gain_lo": lo, "gain_hi": hi}
+    rows = [row("all plays", T)] + [row(str(b), g) for b, g in T.groupby(bucket(T.secs), observed=True)]
     R = pd.DataFrame(rows)
     cal = T.assign(bin=pd.cut(T.p, np.linspace(0, 1, 11), include_lowest=True)).groupby("bin", observed=True).agg(n=("y", "size"), said=("p", "mean"), happened=("y", "mean"))
     EXPERIMENTS.mkdir(exist_ok=True); R.to_csv(EXPERIMENTS / "wp_eval.csv", index=False); cal.to_csv(EXPERIMENTS / "wp_calibration.csv")
     lines = [f"Trained on {first}-{TRAIN_END} ({len(tr):,} plays), tested on {TRAIN_END+1}-{last} ({len(T):,} plays, games never seen). Brier, lower is better.", "",
-             "| Slice | Plays | This model | nflfastR | Pregame line only |", "|---|---|---|---|---|"]
-    lines += [f"| {r['slice']} | {r['plays']:,} | {r['ours']:.4f} | {r['nflfastR']:.4f} | {r['pregame line only']:.4f} |" for r in rows]
+             "Fair benchmark: nflfastR's vegas_home_wp (uses the pregame spread, like this model). Its home_wp ignores the spread and is shown for reference only.", "",
+             "| Slice | Plays | This model | nflfastR (with spread) | This model better by [95% CI, by game] | nflfastR (no spread) | Pregame line only |",
+             "|---|---|---|---|---|---|---|"]
+    lines += [f"| {r['slice']} | {r['plays']:,} | {r['ours']:.4f} | {r['nflfastR_vegas']:.4f} | {r['gain']:+.4f} [{r['gain_lo']:+.4f}, {r['gain_hi']:+.4f}] | "
+              f"{r['nflfastR_no_spread']:.4f} | {r['pregame line only']:.4f} |" for r in rows]
     lines += ["", "Calibration of this model on the test plays (said vs happened): " + "; ".join(f"{c.said:.0%} to {c.happened:.0%}" for c in cal.itertuples())]
     log(EXPERIMENTS / "LOG.md", "In-game win probability model", lines)
     final = fit(d); save(final)                                             # the live model uses every season through `last`

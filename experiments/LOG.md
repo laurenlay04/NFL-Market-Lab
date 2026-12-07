@@ -328,3 +328,20 @@ Market + v2_logit blend (weight learned from earlier seasons only, 2056 games 20
 Top 10% disagreements (282 games): the v2_logit side won 37.6%; the market priced that side at 38.2%.
 Disagreement coef > 0 with an interval above 0 would mean the model knows something the closing line does not.
 Standardized v2_logit weights (all seasons, descriptive only): elo_diff +0.24, form_diff +0.09, ridge_margin +0.32, net_epa_diff -0.02, qb_val_diff +0.30, qb_delta_diff +0.07, final_week_diff -0.05, home_field +0.03.
+
+## In-game win probability model (2026-12-07)
+
+Trained on 2016-2022 (278,571 plays), tested on 2023-2025 (122,556 plays, games never seen). Brier, lower is better.
+
+Fair benchmark: nflfastR's vegas_home_wp (uses the pregame spread, like this model). Its home_wp ignores the spread and is shown for reference only.
+
+| Slice | Plays | This model | nflfastR (with spread) | This model better by [95% CI, by game] | nflfastR (no spread) | Pregame line only |
+|---|---|---|---|---|---|---|
+| all plays | 122,556 | 0.1538 | 0.1473 | -0.0065 [-0.0101, -0.0032] | 0.1621 | 0.2102 |
+| last 5 min | 13,989 | 0.0906 | 0.0796 | -0.0110 [-0.0161, -0.0062] | 0.0813 | 0.2173 |
+| Q4 before last 5 | 19,580 | 0.1085 | 0.1032 | -0.0054 [-0.0091, -0.0018] | 0.1062 | 0.2103 |
+| Q3 | 27,826 | 0.1419 | 0.1371 | -0.0048 [-0.0087, -0.0012] | 0.1454 | 0.2092 |
+| Q2 | 33,600 | 0.1738 | 0.1675 | -0.0064 [-0.0107, -0.0023] | 0.1866 | 0.2087 |
+| Q1 | 27,561 | 0.2057 | 0.1987 | -0.0069 [-0.0113, -0.0027] | 0.2298 | 0.2095 |
+
+Calibration of this model on the test plays (said vs happened): 3% to 6%; 15% to 18%; 25% to 28%; 35% to 38%; 45% to 48%; 55% to 58%; 65% to 67%; 75% to 75%; 85% to 83%; 97% to 95%

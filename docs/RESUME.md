@@ -9,7 +9,7 @@
   the book's cut on every bet and separates the idea from the price.
 - Wrote a same-game parlay simulator that models dependence between legs by resampling historical margin and total residuals plus a
   Gaussian copula for player props; validated out of sample (simulated 25.2% vs actual 25.6% vs 12.3% from multiplying odds).
-- Trained a gradient-boosted in-game win-probability model on 400k+ plays (Brier 0.154 vs nflfastR 0.162 on unseen seasons) and built a
+- Trained a gradient-boosted in-game win-probability model on 400k+ plays (Brier 0.154 on unseen seasons vs 0.210 for the pregame line; within 0.007 of nflfastR's spread-aware model) and built a
   live logger that measures how quickly a prediction market reprices after a score.
 - Created a hash-chained, append-only forecast ledger with a scheduled GitHub Actions mirror so predictions are timestamped before kickoff;
   69 unit tests and CI.
