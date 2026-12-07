@@ -218,7 +218,10 @@ fantasy filler are dropped. Links and headlines only, never article text. Result
 fresh `git pull` has today's links even before you run the pull yourself. `make data` also runs it.
 
 API: `GET /news?team=PIT` (one team) or `GET /news?game_id=<id>` (both teams, away first); optional `limit` (1-30, default 8).
-Each item: `title, url, source, published (UTC ISO), category, players, score`. Context only, not a signal: the model
+Each item: `title, url, source, site, published (UTC ISO), category, players, score`. Google News links are
+redirects (news.google.com/...) that open the real article; `site` names the publisher's web address (e.g. `steelers.com`)
+so the page can show where a link goes. A headline only counts as `qb` news if it is about who plays (start, bench,
+injury, ruled out, practice, and so on), so stories that merely mention a QB land in `other`. Context only, not a signal: the model
 does not use news, and nothing here has been tested for an edge.
 
 ## Using the site

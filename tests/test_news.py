@@ -33,6 +33,7 @@ def test_parsers_read_google_rss_and_espn():
     g = n.parse_google_rss(RSS)
     assert [i["title"] for i in g][0] == "Steelers QB ruled out with ankle injury"   # " - Source" stripped
     assert g[0]["source"] == "Steelers Wire" and g[0]["published"].tzinfo is not None
+    assert g[0]["site"] == "ex.com"                                                 # publisher shown beside Google links
     e = n.parse_espn(ESPN)
     assert len(e) == 2 and e[0]["source"] == "ESPN"
 
@@ -43,6 +44,14 @@ def test_classify_puts_injuries_and_qb_news_first():
     assert n.classify("Team fires head coach")[0] == "coaching"
     assert n.classify("Team trades for linebacker")[0] == "roster"
     assert n.classify("Ten things we learned")[0] == "other"
+
+
+def test_qb_tag_needs_a_playing_status_word():
+    assert n.classify("Cowboys QB Dak Prescott encourages cancer screenings")[0] == "other"
+    assert n.classify("Former QB Troy Aikman signs new broadcasting deal")[0] != "qb"
+    assert n.classify("Hall of Fame quarterback Troy Aikman talks broadcasting")[0] == "other"
+    assert n.classify("Steelers QB to start Monday night")[0] == "qb"
+    assert n.classify("Texans bench quarterback after three interceptions")[0] == "qb"
 
 
 def test_rank_drops_noise_dedupes_and_sorts_by_relevance():
@@ -103,3 +112,19 @@ def test_news_uses_newer_json_over_stale_database(client):
          "players": [], "score": 0.9}]}}}))
     r = c.get("/news?team=PIT").json()["teams"][0]
     assert r["items"][0]["title"] == "Fresh"
+
+
+def test_site_survives_database_and_export(client):
+    c, conn, tmp = client
+    assert c.get("/news?team=PIT").json()["teams"][0]["items"][0]["site"] == "ex.com"
+    n.export_json(conn, tmp / "news.json")
+    assert json.loads((tmp / "news.json").read_text())["teams"]["PIT"]["items"][0]["site"] == "ex.com"
+
+
+def test_old_news_table_gains_site_column(tmp_path):
+    import sqlite3
+    db = str(tmp_path / "old.db")
+    sqlite3.connect(db).executescript("CREATE TABLE team_news (team TEXT NOT NULL, url TEXT NOT NULL, title TEXT NOT NULL,"
+        " source TEXT, published TEXT, category TEXT, players TEXT, score REAL, pulled_at TEXT NOT NULL, PRIMARY KEY (team, url));")
+    cols = [r[1] for r in connect(db).execute("PRAGMA table_info(team_news)")]
+    assert "site" in cols

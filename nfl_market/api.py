@@ -335,10 +335,10 @@ def _news_for(conn, team, limit):
     """Newest of: this database's team_news rows, or data/news.json (refreshed daily on GitHub; arrives with git pull)."""
     import json
     from nfl_market.collect.news_pull import NEWS_JSON
-    rows = conn.execute("""SELECT title, url, source, published, category, players, score, pulled_at
+    rows = conn.execute("""SELECT title, url, source, published, category, players, score, pulled_at, site
                            FROM team_news WHERE team=? ORDER BY score DESC LIMIT ?""", (team, limit)).fetchall()
     db = {"team": team, "updated": max(r[7] for r in rows) if rows else None,
-          "items": [{"title": r[0], "url": r[1], "source": r[2], "published": r[3], "category": r[4],
+          "items": [{"title": r[0], "url": r[1], "source": r[2], "site": r[8] or "", "published": r[3], "category": r[4],
                      "players": [p for p in (r[5] or "").split(",") if p], "score": r[6]} for r in rows]}
     try:
         t = json.loads(NEWS_JSON.read_text()).get("teams", {}).get(team)

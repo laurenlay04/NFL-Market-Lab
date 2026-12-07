@@ -17,7 +17,7 @@ import argparse, json, re, time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, urlparse
 
 import requests
 
@@ -48,7 +48,7 @@ CATEGORIES = [
     ("injury", 1.0, r"injur|questionable|doubtful|ruled out|\bout for\b|\bIR\b|injured reserve|concussion|hamstring|"
                     r"ankle|knee|\bACL\b|groin|shoulder|limited practice|did not practice|\bDNP\b|inactive|"
                     r"game-time decision|return(s|ing)? to practice|designated to return|day-to-day|week-to-week|surgery"),
-    ("qb", 0.95, r"quarterback|\bQB\b|starting QB|under center|benched|will start|to start|starter"),
+    ("qb", 0.95, r"quarterback|\bQBs?\b|signal-?caller"),       # only counts with a QB_ACTION word too (see classify)
     ("coaching", 0.85, r"head coach|coordinator|\bcoach\b|fired|hired|interim|play-?call"),
     ("roster", 0.75, r"trade[ds]?\b|acquire|signs?\b|signed|release[ds]?|waive[ds]?|claimed|activated|suspend|"
                      r"elevate[ds]?|practice squad|holdout|contract|cut\b"),
@@ -61,15 +61,32 @@ NOISE = re.compile(r"tickets?|jersey|merch|how to watch|tv channel|live stream|s
                    re.I)
 
 
+# a QB headline only counts as QB news if it is about who plays or how: "QB Dak Prescott encourages cancer
+# screenings" or a former QB's TV job is not
+QB_ACTION = (r"\bstart|bench|injur|\bout\b|ruled|return|status|questionable|doubtful|practice|\bnamed\b|replac|"
+             r"backup|sidelined|available|inactive|under center|take over|takes over|debut|demot|promot|\bIR\b|"
+             r"concussion|healthy|cleared|update|depth chart|struggl|turnover|interception")
+
+
+def _matches(name, pat, text):
+    return re.search(pat, text, re.I) and (name != "qb" or re.search(QB_ACTION, text, re.I))
+
+
 def classify(title: str, summary: str = ""):
     """(category, weight) for a headline; summary text only counts at half weight."""
     for name, w, pat in CATEGORIES:
-        if re.search(pat, title, re.I):
+        if _matches(name, pat, title):
             return name, w
     for name, w, pat in CATEGORIES:
-        if summary and re.search(pat, summary, re.I):
+        if summary and _matches(name, pat, summary):
             return name, w * 0.5
     return "other", 0.25
+
+
+def site_of(url: str) -> str:
+    """'https://www.steelers.com/news' -> 'steelers.com' (shown next to Google News links, which hide the real address)."""
+    host = urlparse(url or "").netloc.lower()
+    return host[4:] if host.startswith("www.") else host
 
 
 def score(weight: float, published: datetime | None, now: datetime, key_player_hit: bool = False) -> float:
@@ -107,6 +124,7 @@ def parse_google_rss(xml_text: str):
         link = (it.findtext("link") or "").strip()
         src = it.find("source")
         source = (src.text or "").strip() if src is not None else ""
+        site = site_of(src.get("url")) if src is not None else ""
         if source and title.endswith(" - " + source):
             title = title[: -len(" - " + source)]
         pub = it.findtext("pubDate")
@@ -116,7 +134,7 @@ def parse_google_rss(xml_text: str):
             published = None
         if title and link:
             out.append({"title": title, "url": link, "source": source or "Google News",
-                        "published": published, "summary": ""})
+                        "site": site, "published": published, "summary": ""})
     return out
 
 
@@ -131,7 +149,7 @@ def parse_espn(data: dict):
         except ValueError:
             published = None
         if title and url:
-            out.append({"title": title, "url": url, "source": "ESPN", "published": published,
+            out.append({"title": title, "url": url, "source": "ESPN", "site": site_of(url), "published": published,
                         "summary": a.get("description") or ""})
     return out
 
@@ -178,7 +196,7 @@ def rank_items(raw, now, players=(), limit=15):
         seen.add(k)
         cat, w = classify(it["title"], it.get("summary", ""))
         named = [p for p in players if re.search(rf"\b{re.escape(p)}\b", it["title"], re.I)]
-        out.append({"title": it["title"], "url": it["url"], "source": it["source"],
+        out.append({"title": it["title"], "url": it["url"], "source": it["source"], "site": it.get("site", ""),
                     "published": it["published"].isoformat(timespec="seconds") if it["published"] else None,
                     "category": cat, "players": named, "score": score(w, it["published"], now, bool(named))})
     out.sort(key=lambda d: -d["score"])
@@ -196,20 +214,20 @@ def upcoming_teams(conn, days=8):
 def save(conn, team, items, pulled_at):
     conn.execute("DELETE FROM team_news WHERE team=?", (team,))
     conn.executemany("""INSERT OR REPLACE INTO team_news
-        (team, url, title, source, published, category, players, score, pulled_at)
-        VALUES (?,?,?,?,?,?,?,?,?)""",
-        [(team, d["url"], d["title"], d["source"], d["published"], d["category"],
+        (team, url, title, source, site, published, category, players, score, pulled_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?)""",
+        [(team, d["url"], d["title"], d["source"], d.get("site", ""), d["published"], d["category"],
           ",".join(d["players"]), d["score"], pulled_at) for d in items])
 
 
 def export_json(conn, path=NEWS_JSON):
     """Write every stored team's news to data/news.json (used when the database has no news, e.g. a fresh clone)."""
     teams = {}
-    for team, url, title, source, pub, cat, players, sc, pulled in conn.execute(
-            "SELECT team, url, title, source, published, category, players, score, pulled_at FROM team_news "
+    for team, url, title, source, site, pub, cat, players, sc, pulled in conn.execute(
+            "SELECT team, url, title, source, site, published, category, players, score, pulled_at FROM team_news "
             "ORDER BY team, score DESC"):
         teams.setdefault(team, {"updated": pulled, "items": []})["items"].append(
-            {"title": title, "url": url, "source": source, "published": pub, "category": cat,
+            {"title": title, "url": url, "source": source, "site": site or "", "published": pub, "category": cat,
              "players": [p for p in (players or "").split(",") if p], "score": sc})
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"teams": teams}, indent=1))

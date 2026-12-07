@@ -393,7 +393,7 @@ const demoPlayers=team=>{ team=team||"KC"; const r=[["QB","Demo Passer",12,3180,
 const demoNews=q=>{ const p=new URLSearchParams(q), teams=p.get("team")?[p.get("team").toUpperCase()]:["HOU","PIT"];
   const it=t=>[["injury",`Demo: ${t} starting receiver questionable with hamstring injury`,.92],["qb",`Demo: ${t} confirm starting quarterback for this week`,.81],
     ["coaching",`Demo: ${t} offensive coordinator to take over play-calling`,.55],["roster",`Demo: ${t} sign veteran cornerback off practice squad`,.42]]
-    .map(([category,title,score],i)=>({title,url:"#",source:"Demo",published:"2026-12-07T1"+i+":00:00+00:00",category,players:[],score}));
+    .map(([category,title,score],i)=>({title,url:"#",source:"Demo",site:"example.com",published:"2026-12-07T1"+i+":00:00+00:00",category,players:[],score}));
   return {game_id:p.get("game_id"),teams:teams.map(t=>({team:t,updated:"2026-12-07T11:07:00+00:00",items:it(t)})),
     note:"Demo data (made-up headlines).",disclaimer:"Research tool. Paper trading only. Not betting advice."}; };
 async function api(path){
