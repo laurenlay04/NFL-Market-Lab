@@ -287,3 +287,44 @@ Paper bets at the early Kalshi ask (CLV = closing fair price minus price paid, i
 | 50/50 model + early price | 0.2040 |
 
 Small sample (139 games): an edge of a few points cannot be told apart from luck here; treat this as a first look.
+
+## Early-line (CLV) test vs Kalshi, 2026 (2026-12-07)
+
+**2026 holdout unlocked once for this test with the project owner's approval (2026-12-07); 2027 is the new clean holdout.** Corrected run: no starter-change signal in the early-week model, games whose early price predates either team's previous game dropped (4: 2026_06_SEA_DEN, 2026_08_CAR_GB, 2026_12_CHI_DET, 2026_12_PHI_DAL), Kalshi taker fees included.
+135 regular-season 2026 games with Kalshi prices both 96h before kickoff and at kickoff (early snapshot median 96h before). Model = v2_logit trained 2010-2025, given the previous week's starter as the expected QB.
+
+Price movement toward the model: slope +0.061 [-0.023, +0.147], correlation +0.131. Positive with an interval above 0 = the market later moved the way the model said.
+
+Paper bets at the early Kalshi ask (CLV = closing fair price minus price paid, in probability points):
+
+| Model edge needed (after fee) | Bets | Avg CLV [95% CI] | Beat the close | Return per $ after fees [95% CI] |
+|---|---|---|---|---|
+| 3% | 66 | +0.0 pts [-0.9, +0.9] | 44% | -2.8% [-29.7%, +24.2%] |
+| 5% | 49 | +0.2 pts [-0.9, +1.3] | 43% | +3.1% [-27.4%, +34.4%] |
+
+| Forecast | Brier |
+|---|---|
+| Kalshi 96h before | 0.2000 |
+| Kalshi 48h before | 0.1977 |
+| Kalshi at kickoff | 0.1969 |
+| Model, early-week QB guess | 0.2042 |
+| Model, actual starter | 0.2020 |
+| 50/50 model + early price | 0.2006 |
+
+Small sample (135 games): an edge of a few points cannot be told apart from luck here; treat this as a first look.
+
+## Model v2: QB + EPA + home field (2026-12-07)
+
+2819 regular-season games 2016-2026, walk-forward (train from 2010), 2027 holdout locked (not even loaded). Gain is per-game log loss, positive = better.
+
+| Model | Brier | Log loss | Accuracy | Gain vs market [95% CI] | Gain vs current [95% CI] | Disagreement coef [95% CI] |
+|---|---|---|---|---|---|---|
+| market | 0.2107 | 0.6089 | 66.8% | (benchmark) | | |
+| current | 0.2214 | 0.6327 | 63.7% | -0.0238 [-0.0315, -0.0163] | +0.0000 [+0.0000, +0.0000] | -0.003 [-0.208, +0.177] |
+| v2_logit | 0.2171 | 0.6234 | 65.4% | -0.0145 [-0.0208, -0.0083] | +0.0093 [+0.0040, +0.0145] | -0.005 [-0.264, +0.207] |
+| v2_gbm | 0.2198 | 0.6295 | 65.0% | -0.0206 [-0.0285, -0.0131] | +0.0032 [-0.0035, +0.0098] | +0.029 [-0.162, +0.210] |
+
+Market + v2_logit blend (weight learned from earlier seasons only, 2056 games 2019-2026): gain vs market -0.0011 [-0.0030, +0.0008].
+Top 10% disagreements (282 games): the v2_logit side won 37.6%; the market priced that side at 38.2%.
+Disagreement coef > 0 with an interval above 0 would mean the model knows something the closing line does not.
+Standardized v2_logit weights (all seasons, descriptive only): elo_diff +0.24, form_diff +0.09, ridge_margin +0.32, net_epa_diff -0.02, qb_val_diff +0.30, qb_delta_diff +0.07, final_week_diff -0.05, home_field +0.03.

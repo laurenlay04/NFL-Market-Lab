@@ -30,7 +30,7 @@ flowchart LR
     K[Kalshi public API] --> DB
     E[ESPN scoreboard, live] --> L
   end
-  DB --> M[Elo + form model] --> P[predictions]
+  DB --> M[model v2: QB track record, EPA, ratings] --> P[predictions]
   DB --> R[research lab: 17 pre-declared tests, BH, placebo, power]
   P --> S[model shootout: Elo, ridge, GBM vs market]
   S --> B[backtest: rules at closing prices, fees, luck check]
@@ -55,6 +55,8 @@ flowchart LR
 | 3 more ideas added after seeing that (a QB's or a team's track record against the spread, QB experience) | **Also nothing.** Tested jointly with the first 14 (17 tests); smallest corrected q-value is 0.81. |
 | Parlay simulator vs. multiplying the odds, walk-forward 2012-2025 (`research/parlay_validation.py`) | Joint Brier 0.1248 (simulated) vs 0.1353 (multiplied). Combos the simulator calls strongly linked (x1.7 or more) hit 25.6%; it predicted 25.2%, multiplying predicted 12.3%. **Same-game legs are far from independent, and the simulator captures it.** |
 | Model shootout, 1,865 games 2016-2025, walk-forward (`research/model_shootout.py`) | Market Brier 0.2105. Best market-free models 0.223 (Elo+form), 0.224 (ridge ratings), 0.226 (gradient boosting). Giving the trees the market line as an input made it **worse** (0.2137, p=0.01): more flexibility fit noise. A learned blend of market and model: 0.2108, indistinguishable from the market. |
+| Model v2 (QB track record, team EPA, ridge ratings, rested-starter and home-field terms), 2,819 games 2016-2026, walk-forward (`research/model_v2.py`) | Clearly better than the old model (log-loss gain +0.0093, 95% +0.0040 to +0.0145) but still behind the closing line (-0.0145). Where it disagrees most with the market, the market is right. This is the model the app now uses. |
+| Early-week test: v2 vs Kalshi 96 hours before kickoff, 135 games of 2026 (`research/clv_test.py`, the one-time 2026 unlock) | Prices drift slightly toward the model by kickoff (slope +0.06, 95% -0.02 to +0.15) but closing line value averages about 0 points and returns after fees are noise. **No reliable edge, even early in the week.** |
 | Eight betting rules at closing moneylines with vig, 2016-2025 (`research/backtest.py`) | Every rule loses to the book's cut (average overround 3.2%). At a fair price, favorites at 60-80% sit at -0.1%: the idea is fine, the price takes the edge. Longshots under 30% lose -11% even at a fair price. For 7 of the 8 rules, random bets of the same size did at least as well in more than half of simulations. |
 | In-game win probability, tested on 122,556 plays from games it never saw (`live/wp_model.py`) | Brier 0.1538 vs nflfastR's 0.1621 and 0.2102 for the pregame line alone. Better early in games (it uses the line more), worse in the last five minutes (0.0906 vs 0.0813). Calibrated within 3 points across deciles. |
 | Favorite-longshot bias in Vegas prices, 5,051 games 2006-2025 (`research/calibration.py`) | Prices are honest: calibration slope 1.04 (95% 0.97 to 1.12). The extreme buckets lean the classic way but the intervals include the price. |
@@ -191,8 +193,11 @@ Open http://127.0.0.1:8000 (add `?demo` to preview with fake data).
 API docs at /docs. Paper trading only; not betting advice.
 
 ## Method notes
-- Model: logistic regression on Elo difference, last-4-game margin difference, and injury-report features
-  (presumed starting QB listed Out/Doubtful; count of players Out/Doubtful). Trained on earlier seasons only.
+- Model (v2, `predict.py`): logistic regression on Elo, last-4-game margin, ridge team ratings, team EPA per play, the
+  starting QB's shrunk EPA track record, a "different QB than last game" term, a last-week rested-starter flag and
+  recent home-field size. Trained on earlier seasons only. Upcoming games use nflverse's projected starter, or a backup
+  if the injury report lists the usual starter out. If v2 can't run (e.g. a download fails), the older Elo + form +
+  injury model is used and the reason line says so.
 - Market price: last hourly Kalshi candle ending at or before kickoff (prices after kickoff are never used).
 - Paper trades: filled at the ASK, minus Kalshi's taker fee (0.07 x P x (1 - P) per contract), on games where the
   model and the market midpoint differ by 5+ points. Results are compared with the typical random swing.

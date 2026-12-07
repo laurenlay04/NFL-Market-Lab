@@ -30,10 +30,13 @@ from sklearn.preprocessing import StandardScaler
 from nfl_market.build_dataset import kickoff_ts, mid, parse
 from nfl_market.db import connect
 from nfl_market.paths import EXPERIMENTS
+from nfl_market.slip import order_fee
 from nfl_market.research.calibration import log
 from nfl_market.research.hypothesis_lab import HOLDOUT_SEASON, TRAIN_FROM
 
 CLV_SEASON = 2026
+UNLOCK_NOTE = "2026 holdout unlocked once for this test with the project owner's approval (2026-12-07); 2027 is the new clean holdout."
+ORDER_SIZE = 100            # contracts per paper order, for Kalshi's rounded-up taker fee
 from nfl_market.research.model_shootout import lg
 from nfl_market.research.model_v2 import V2_FEATS, build_v2, context_features, qb_features
 
@@ -103,7 +106,8 @@ def run(unlock=False):
     d = build_v2(season)
     qb, _ = load_stats(season)
     early_qb = qb_features(expected_starter_features(d), qb)
-    d["qb_val_early"], d["qb_delta_early"] = early_qb.qb_val_diff.values, early_qb.qb_delta_diff.values
+    d["qb_val_early"] = early_qb.qb_val_diff.values
+    d["qb_delta_early"] = 0.0          # early in the week the expected starter IS last game's starter, so no change signal
 
     reg = d[d.valid & (d.game_type == "REG")]
     tr = reg[(reg.season < season) & (reg.season >= TRAIN_FROM)]
@@ -118,6 +122,18 @@ def run(unlock=False):
     G = te.merge(K, on="game_id").dropna(subset=["early_p", "close_p"])
     G = G[G.home_margin.notna() & (G.home_margin != 0)].copy()
     G["y"] = (G.home_margin > 0).astype(float)
+
+    # no look-ahead: the early snapshot must come after both teams' previous games (short weeks, e.g. Thanksgiving)
+    ko = {r.game_id: kickoff_ts(r.gameday, r.gametime) for r in d.itertuples() if isinstance(r.gametime, str)}
+    prev_ko, last = {}, {}
+    for r in d.sort_values(["gameday", "gametime", "game_id"]).itertuples():
+        prev_ko[r.game_id] = max(last.get(r.home_team, 0), last.get(r.away_team, 0))
+        if r.game_id in ko:
+            last[r.home_team] = last[r.away_team] = ko[r.game_id]
+    G["early_ts"] = G.game_id.map(ko) - G.early_hours * 3600
+    G["prev_end_ts"] = G.game_id.map(prev_ko) + 4 * 3600
+    dropped = G[G.early_ts < G.prev_end_ts].game_id.tolist()
+    G = G[G.early_ts >= G.prev_end_ts].copy()
     n = len(G)
     rng = np.random.default_rng(0)
 
@@ -131,32 +147,36 @@ def run(unlock=False):
     corr = np.corrcoef(x, mv)[0, 1]
 
     # 2. paper bets at the early ask
+    fee = lambda p: np.array([order_fee(ORDER_SIZE, x) / ORDER_SIZE for x in np.asarray(p, float)])
+    G["fee_home"], G["fee_away"] = fee(G.early_ask_home), fee(G.early_ask_away)
     bet_lines = []
     for e in EDGES:
-        bh = G.model_early - G.early_ask_home >= e
-        ba = (1 - G.model_early) - G.early_ask_away >= e
+        bh = G.model_early - G.early_ask_home - G.fee_home >= e            # edge must clear price AND fee
+        ba = (1 - G.model_early) - G.early_ask_away - G.fee_away >= e
         paid = np.concatenate([G.early_ask_home[bh], G.early_ask_away[ba]])
+        cost = paid + np.concatenate([G.fee_home[bh], G.fee_away[ba]])   # per $1-payout contract, fee included
         clv = np.concatenate([G.close_p[bh] - G.early_ask_home[bh], (1 - G.close_p[ba]) - G.early_ask_away[ba]])
         won = np.concatenate([G.y[bh], 1 - G.y[ba]])
-        prof = won - paid                                           # per $1-payout contract
         if len(paid) == 0:
             bet_lines.append(f"| {e:.0%} | 0 | | | |"); continue
+        ret = lambda i: (won[i] - cost[i]).sum() / cost[i].sum()           # ratio computed inside every resample
         bc = [clv[rng.integers(0, len(clv), len(clv))].mean() for _ in range(2000)]
-        bp = [prof[rng.integers(0, len(prof), len(prof))].mean() for _ in range(2000)]
+        br_ = [ret(rng.integers(0, len(cost), len(cost))) for _ in range(2000)]
         bet_lines.append(f"| {e:.0%} | {len(paid)} | {clv.mean()*100:+.1f} pts [{np.percentile(bc,2.5)*100:+.1f}, {np.percentile(bc,97.5)*100:+.1f}] | "
-                         f"{(clv > 0).mean():.0%} | {prof.mean()/paid.mean():+.1%} [{np.percentile(bp,2.5)/paid.mean():+.1%}, {np.percentile(bp,97.5)/paid.mean():+.1%}] |")
+                         f"{(clv > 0).mean():.0%} | {ret(np.arange(len(cost))):+.1%} [{np.percentile(br_,2.5):+.1%}, {np.percentile(br_,97.5):+.1%}] |")
 
     # 3. accuracy
     y = G.y.values
     br = lambda p: float(np.mean((np.asarray(p) - y) ** 2))
     half = 0.5 * (G.model_early + G.early_p)
-    lines = [f"**Holdout unlocked for this test** (2026, approved by the owner on 2026-12-07; 2027 is the new clean holdout).",
+    lines = [f"**{UNLOCK_NOTE}** Corrected run: no starter-change signal in the early-week model, games whose early price predates "
+             f"either team's previous game dropped ({len(dropped)}: {', '.join(dropped) or 'none'}), Kalshi taker fees included.",
              f"{n} regular-season 2026 games with Kalshi prices both {EARLY_HOURS}h before kickoff and at kickoff "
              f"(early snapshot median {G.early_hours.median():.0f}h before). Model = v2_logit trained 2010-2025, given the previous week's starter as the expected QB.", "",
              f"Price movement toward the model: slope {slope:+.3f} [{s_lo:+.3f}, {s_hi:+.3f}], correlation {corr:+.3f}. "
              "Positive with an interval above 0 = the market later moved the way the model said.", "",
              "Paper bets at the early Kalshi ask (CLV = closing fair price minus price paid, in probability points):", "",
-             "| Model edge needed | Bets | Avg CLV [95% CI] | Beat the close | Return per $ [95% CI] |", "|---|---|---|---|---|", *bet_lines, "",
+             "| Model edge needed (after fee) | Bets | Avg CLV [95% CI] | Beat the close | Return per $ after fees [95% CI] |", "|---|---|---|---|---|", *bet_lines, "",
              "| Forecast | Brier |", "|---|---|",
              f"| Kalshi {EARLY_HOURS}h before | {br(G.early_p):.4f} |",
              *( [f"| Kalshi {MID_HOURS}h before | {br(G.mid_p.fillna(G.early_p)):.4f} |"] if "mid_p" in G else [] ),

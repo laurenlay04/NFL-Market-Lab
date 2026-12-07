@@ -57,11 +57,12 @@ GBM_EXTRA = ["rest_diff", "div_game", "wind_hi", "cold", "primetime", "dome", "w
 def qb_features(games: pd.DataFrame, qb_games: pd.DataFrame) -> pd.DataFrame:
     """games: one row per game in date order with season, home/away_team, home/away_qb_id.
     qb_games: one row per (game_id, player_id) with epa and plays.
-    Returns qb_val_diff and qb_delta_diff, using only games strictly before each row."""
+    Returns qb_val_diff and qb_delta_diff (home minus away), plus each side's own delta (home_qb_delta, away_qb_delta,
+    in points; negative = a weaker-rated QB than the team's last starter), using only games strictly before each row."""
     stats = {gid: grp for gid, grp in qb_games.groupby("game_id")}
     tot_epa, tot_plays, last_season = {}, {}, {}
     prev_starter = {}
-    out_val, out_delta = [], []
+    out_val, out_delta, side_delta = [], [], []
 
     def rating(q, season):
         if q is None or (isinstance(q, float) and np.isnan(q)):
@@ -83,6 +84,7 @@ def qb_features(games: pd.DataFrame, qb_games: pd.DataFrame) -> pd.DataFrame:
             vals[side] = v
         out_val.append((vals["home"] - vals["away"]) * QB_PLAYS_PER_GAME)
         out_delta.append((deltas["home"] - deltas["away"]) * QB_PLAYS_PER_GAME)
+        side_delta.append((deltas["home"] * QB_PLAYS_PER_GAME, deltas["away"] * QB_PLAYS_PER_GAME))
         # update AFTER recording this game's features
         if r.game_id in stats:
             for g in stats[r.game_id].itertuples():
@@ -91,11 +93,14 @@ def qb_features(games: pd.DataFrame, qb_games: pd.DataFrame) -> pd.DataFrame:
                 tot_epa[q] = tot_epa.get(q, 0.0) + g.epa
                 tot_plays[q] = tot_plays.get(q, 0.0) + g.plays
                 last_season[q] = r.season
-        for side in ("home", "away"):
-            q = getattr(r, f"{side}_qb_id")
-            if pd.notna(q):
-                prev_starter[getattr(r, f"{side}_team")] = q
-    return pd.DataFrame({"qb_val_diff": out_val, "qb_delta_diff": out_delta}, index=games.index)
+        if r.game_id in stats:                                        # only games actually played set "last starter"
+            for side in ("home", "away"):
+                q = getattr(r, f"{side}_qb_id")
+                if pd.notna(q):
+                    prev_starter[getattr(r, f"{side}_team")] = q
+    hd, ad = zip(*side_delta) if side_delta else ((), ())
+    return pd.DataFrame({"qb_val_diff": out_val, "qb_delta_diff": out_delta,
+                         "home_qb_delta": list(hd), "away_qb_delta": list(ad)}, index=games.index)
 
 
 def team_epa_features(games: pd.DataFrame, team_games: pd.DataFrame) -> pd.Series:
