@@ -9,10 +9,8 @@ import sys
 import numpy as np
 import pandas as pd
 import nflreadpy as nfl
-from sklearn.linear_model import LogisticRegression
 
 from nfl_market.db import connect
-from nfl_market.model import FEATS, add_features, load_games
 
 # stat_key -> (position, column) : what an offense's player produces against a defense
 STATS = {
@@ -88,21 +86,25 @@ def pull_team_stats(conn, season):
 
 
 def build_report_card(conn, first_test_season=2020):
-    """Walk-forward: for each season, train on all earlier seasons, test on that season."""
-    df = add_features(load_games())
-    df = df[df.home_win.notna() & df.vegas_prob.notna() & (df.h_games >= 3) & (df.a_games >= 3)]
+    """Walk-forward with model v2 (the model the app uses): for each season, train on earlier seasons only
+    (from TRAIN_FROM), test on that season's regular-season games. Same JSON layout as before."""
+    from nfl_market.research.hypothesis_lab import TRAIN_FROM
+    from nfl_market.research.model_v2 import build_v2, fit_predict
+    last = conn.execute("SELECT MAX(season) FROM nfl_games").fetchone()[0]
+    d = build_v2(int(last))
+    df = d[d.valid & (d.game_type == "REG")]
     seasons, preds = [], []
     for s in sorted(df.season.unique()):
         if s < first_test_season:
             continue
-        tr, te = df[df.season < s], df[df.season == s]
-        lr = LogisticRegression(max_iter=1000).fit(tr[FEATS], tr.home_win)
-        p = lr.predict_proba(te[FEATS])[:, 1]
-        y = te.home_win.values
+        tr, te = df[(df.season < s) & (df.season >= TRAIN_FROM)], df[df.season == s]
+        p = fit_predict("v2_logit", tr, te)
+        y = te.y.values
+        vegas = te.mkt.values
         seasons.append({"season": int(s), "games": int(len(te)),
                         "model_brier": float(np.mean((p - y) ** 2)), "model_acc": float(np.mean((p > .5) == (y > .5))),
-                        "vegas_brier": float(np.mean((te.vegas_prob.values - y) ** 2)),
-                        "vegas_acc": float(np.mean((te.vegas_prob.values > .5) == (y > .5))),
+                        "vegas_brier": float(np.mean((vegas - y) ** 2)),
+                        "vegas_acc": float(np.mean((vegas > .5) == (y > .5))),
                         "home_rate": float(y.mean())})
         preds.append(pd.DataFrame({"p": p, "y": y}))
     allp = pd.concat(preds)

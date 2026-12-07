@@ -43,7 +43,7 @@ Games where the model and Kalshi differ by 5 percentage points or more, ranked b
 1. "X to win" is the team the model likes more than the market does.
 2. "Model says" is the model's chance that team wins. "Kalshi price" is what the market charges for a $1 contract on that team, which is roughly the market's chance (40% means 40 cents).
 3. "Gap" is the difference in points. A bigger gap means a bigger disagreement, not a better bet.
-4. Read the reason line under each pick. It lists what the model used: team ratings, recent scoring margin, and the injury report.
+4. Read the reason line under each pick. It lists what the model used: team ratings, per-play efficiency (EPA), each starting quarterback's track record, any change of quarterback, and home field.
 
 **Example.** "DET to win: Model 78%, Kalshi 40%, gap +37.7." The model is far more bullish on Detroit than the market. Before believing it, check the news: a quarterback injury or weather could explain why the market is lower.
 
