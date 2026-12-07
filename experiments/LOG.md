@@ -262,3 +262,28 @@ Market + v2_logit blend (weight learned from earlier seasons only, 1865 games 20
 Top 10% disagreements (263 games): the v2_logit side won 37.6%; the market priced that side at 37.9%.
 Disagreement coef > 0 with an interval above 0 would mean the model knows something the closing line does not.
 Standardized v2_logit weights (all seasons, descriptive only): elo_diff +0.22, form_diff +0.08, ridge_margin +0.34, net_epa_diff -0.01, qb_val_diff +0.29, qb_delta_diff +0.08, final_week_diff -0.05, home_field +0.02.
+
+## Early-line (CLV) test vs Kalshi, 2026 (2026-12-07)
+
+**Holdout unlocked for this test** (2026, approved by the owner on 2026-12-07; 2027 is the new clean holdout).
+139 regular-season 2026 games with Kalshi prices both 96h before kickoff and at kickoff (early snapshot median 96h before). Model = v2_logit trained 2010-2025, given the previous week's starter as the expected QB.
+
+Price movement toward the model: slope +0.062 [-0.017, +0.141], correlation +0.140. Positive with an interval above 0 = the market later moved the way the model said.
+
+Paper bets at the early Kalshi ask (CLV = closing fair price minus price paid, in probability points):
+
+| Model edge needed | Bets | Avg CLV [95% CI] | Beat the close | Return per $ [95% CI] |
+|---|---|---|---|---|
+| 3% | 89 | +0.1 pts [-0.7, +1.0] | 43% | -3.9% [-27.4%, +17.9%] |
+| 5% | 64 | +0.2 pts [-0.6, +1.2] | 45% | -1.1% [-28.5%, +25.7%] |
+
+| Forecast | Brier |
+|---|---|
+| Kalshi 96h before | 0.2033 |
+| Kalshi 48h before | 0.2013 |
+| Kalshi at kickoff | 0.2008 |
+| Model, early-week QB guess | 0.2082 |
+| Model, actual starter | 0.2056 |
+| 50/50 model + early price | 0.2040 |
+
+Small sample (139 games): an edge of a few points cannot be told apart from luck here; treat this as a first look.
