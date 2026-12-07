@@ -246,3 +246,19 @@ Best market-free model used in the blend: current.
 | Longshots under 30% | 910 | 19.9% | -14.2% [-25.4, -1.9] | -11.4% | -0.75 | 132u | 100% |
 | Every home team | 2628 | 54.6% | -4.9% [-9.1, -0.8] | -1.9% | -0.78 | 143u | 60% |
 | Every underdog | 2628 | 33.3% | -5.6% [-11.1, -0.5] | -2.7% | -0.63 | 187u | 76% |
+
+## Model v2: QB + EPA + home field (2026-12-07)
+
+2628 regular-season games 2016-2025, walk-forward (train from 2010), 2026 holdout locked (not even loaded). Gain is per-game log loss, positive = better.
+
+| Model | Brier | Log loss | Accuracy | Gain vs market [95% CI] | Gain vs current [95% CI] | Disagreement coef [95% CI] |
+|---|---|---|---|---|---|---|
+| market | 0.2105 | 0.6085 | 66.8% | (benchmark) | | |
+| current | 0.2216 | 0.6336 | 63.7% | -0.0250 [-0.0329, -0.0170] | +0.0000 [+0.0000, +0.0000] | -0.037 [-0.255, +0.182] |
+| v2_logit | 0.2173 | 0.6240 | 65.5% | -0.0154 [-0.0218, -0.0093] | +0.0096 [+0.0042, +0.0150] | -0.037 [-0.262, +0.194] |
+| v2_gbm | 0.2200 | 0.6300 | 65.3% | -0.0215 [-0.0291, -0.0139] | +0.0036 [-0.0031, +0.0104] | +0.019 [-0.183, +0.196] |
+
+Market + v2_logit blend (weight learned from earlier seasons only, 1865 games 2019-2025): gain vs market -0.0012 [-0.0032, +0.0008].
+Top 10% disagreements (263 games): the v2_logit side won 37.6%; the market priced that side at 37.9%.
+Disagreement coef > 0 with an interval above 0 would mean the model knows something the closing line does not.
+Standardized v2_logit weights (all seasons, descriptive only): elo_diff +0.22, form_diff +0.08, ridge_margin +0.34, net_epa_diff -0.01, qb_val_diff +0.29, qb_delta_diff +0.08, final_week_diff -0.05, home_field +0.02.
