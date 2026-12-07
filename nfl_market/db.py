@@ -60,6 +60,20 @@ CREATE TABLE IF NOT EXISTS player_form (
 
 CREATE TABLE IF NOT EXISTS report_card (key TEXT PRIMARY KEY, json TEXT NOT NULL);
 
+CREATE TABLE IF NOT EXISTS live_ticks (         -- one row per poll of a game in progress (see nfl_market/live)
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts REAL NOT NULL,                 -- unix seconds when WE saw it (the clock every lag number is measured on)
+    game TEXT NOT NULL,               -- 'AWAY@HOME' plus date, e.g. '2026-12-06 HOU@PIT'
+    qtr INTEGER, secs REAL,           -- quarter and game seconds remaining
+    home_score INTEGER, away_score INTEGER,
+    offense TEXT, down INTEGER, ydstogo INTEGER, yardline_100 REAL,
+    spread REAL,                      -- home spread from the pregame line (home favored = positive)
+    wp_model REAL,                    -- this project's home win probability for that state
+    k_bid REAL, k_ask REAL, k_mid REAL,   -- Kalshi home-side price at the same moment
+    raw_json TEXT                     -- the feed payload, kept on scoring changes so parsing can be audited
+);
+CREATE INDEX IF NOT EXISTS idx_live_game ON live_ticks(game, ts);
+
 CREATE TABLE IF NOT EXISTS ledger (          -- append-only, hash-chained forecasts made BEFORE kickoff
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     logged_at TEXT NOT NULL, game_id TEXT NOT NULL, season INTEGER, week INTEGER,

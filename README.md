@@ -1,9 +1,47 @@
 # NFL Market Lab
 
+![tests](https://img.shields.io/badge/tests-passing-brightgreen) ![python](https://img.shields.io/badge/python-3.12-blue) ![status](https://img.shields.io/badge/trading-paper%20only-orange)
+
 **Question:** Is the NFL moneyline market efficient, or can a model, or a popular betting idea, find information the price is missing?
 
-**Short answer so far: no, and the evidence is written down.** This is a research tool, not a betting system.
-Paper trading only. Not betting advice.
+**Short answer so far: no, and the evidence is written down.** Six model variants, seventeen pre-declared ideas and eight betting rules
+were tested against ten seasons of closing prices with the walk-forward and multiple-testing discipline a quant research desk uses.
+None beat the market. The tooling that produced that answer is the project: honest backtests, a hash-chained live forecast record,
+a same-game correlation simulator, and a live in-game price logger. Paper trading only. Not betting advice.
+
+![Overview](docs/img/overview.png)
+
+| Tab | What it is | |
+|---|---|---|
+| Biggest gaps, Paper slip | Where the model and Kalshi disagree; what a ticket would cost and pay after fees | |
+| Report card, Live ledger | Out-of-sample scoring and a forecast record nobody can quietly edit | [Report card](docs/img/report-card.png) |
+| Backtest | Simple rules replayed on ten seasons of closing prices, vig included, with luck checks | [screenshot](docs/img/backtest.png) |
+| Parlay lab | Same-game combinations priced from a simulation of the game | [screenshot](docs/img/parlay-lab.png) |
+| In-game model | Win probability updating every play, logged beside Kalshi to measure repricing speed | [screenshot](docs/img/in-game-model.png) |
+
+Try the site with made-up data: open `nfl_market/static/index.html?demo=1` after `make serve`, or see **Hosted demo** below.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Data
+    N[nflreadpy: games, lines, play-by-play] --> DB[(SQLite)]
+    K[Kalshi public API] --> DB
+    E[ESPN scoreboard, live] --> L
+  end
+  DB --> M[Elo + form model] --> P[predictions]
+  DB --> R[research lab: 17 pre-declared tests, BH, placebo, power]
+  P --> S[model shootout: Elo, ridge, GBM vs market]
+  S --> B[backtest: rules at closing prices, fees, luck check]
+  DB --> PE[parlay engine: resampled joint outcomes + copula props]
+  N --> W[in-game win-probability model]
+  W --> L[live logger]
+  K --> L --> LAG[repricing-lag analysis]
+  P --> LED[hash-chained ledger]
+  LED --> GH[GitHub Actions timestamp]
+  P & R & B & PE & LAG & LED --> API[FastAPI] --> UI[single-page site]
+```
 
 ## Findings
 
@@ -15,6 +53,10 @@ Paper trading only. Not betting advice.
 | Chance alone: how often does a random matchup show an "8+ of last 10" pattern? | 58 of 992 random matchups did, so a hot-looking pattern is common by luck alone. |
 | 14 pre-declared ideas (wind, cold, dome teams, primetime, west-coast early games, rest, byes, division games, head-to-head, revenge, last-game margin, QB change, win streaks), 2,628 games 2016-2025 (`hypothesis_lab.py`) | **None survive multiple-testing correction.** Full table in `experiments/LOG.md`. |
 | 3 more ideas added after seeing that (a QB's or a team's track record against the spread, QB experience) | **Also nothing.** Tested jointly with the first 14 (17 tests); smallest corrected q-value is 0.81. |
+| Parlay simulator vs. multiplying the odds, walk-forward 2012-2025 (`research/parlay_validation.py`) | Joint Brier 0.1248 (simulated) vs 0.1353 (multiplied). Combos the simulator calls strongly linked (x1.7 or more) hit 25.6%; it predicted 25.2%, multiplying predicted 12.3%. **Same-game legs are far from independent, and the simulator captures it.** |
+| Model shootout, 1,865 games 2016-2025, walk-forward (`research/model_shootout.py`) | Market Brier 0.2105. Best market-free models 0.223 (Elo+form), 0.224 (ridge ratings), 0.226 (gradient boosting). Giving the trees the market line as an input made it **worse** (0.2137, p=0.01): more flexibility fit noise. A learned blend of market and model: 0.2108, indistinguishable from the market. |
+| Eight betting rules at closing moneylines with vig, 2016-2025 (`research/backtest.py`) | Every rule loses to the book's cut (average overround 3.2%). At a fair price, favorites at 60-80% sit at -0.1%: the idea is fine, the price takes the edge. Longshots under 30% lose -11% even at a fair price. For 7 of the 8 rules, random bets of the same size did at least as well in more than half of simulations. |
+| In-game win probability, tested on 122,556 plays from games it never saw (`live/wp_model.py`) | Brier 0.1538 vs nflfastR's 0.1621 and 0.2102 for the pregame line alone. Better early in games (it uses the line more), worse in the last five minutes (0.0906 vs 0.0813). Calibrated within 3 points across deciles. |
 | Favorite-longshot bias in Vegas prices, 5,051 games 2006-2025 (`research/calibration.py`) | Prices are honest: calibration slope 1.04 (95% 0.97 to 1.12). The extreme buckets lean the classic way but the intervals include the price. |
 
 **What the lab can and cannot rule out (measured, not assumed).** Random noise features were flagged 6 times in 100 (about 5 expected), so
@@ -58,17 +100,53 @@ copy lives somewhere you do not control (GitHub). Open the **Live ledger** tab t
 Both read `market_vs_outcome` (built by `python -m nfl_market.build_dataset`) and append to `experiments/LOG.md`. Kalshi history is
 short, so read the intervals, not the point estimates.
 
+## Parlay lab (same-game combinations, paper only)
+
+Most parlay math multiplies each leg's odds, which is wrong when legs share a game: a favorite covering a spread and winning outright
+are the same event. The engine simulates the game instead. It resamples historical (margin minus spread, total minus total line) pairs
+so the dependence between margin and total is real, then settles every leg in the same simulated game (moneyline, spread, total, team
+totals, player props). Push handling, redundancy filtering (a -6.5 already implies the moneyline) and a legs cap are built in.
+
+    python -m nfl_market.parlay_engine AWAY HOME            # best combinations for one game
+    python -m nfl_market.research.parlay_validation          # out-of-sample check against multiplying
+    python -m nfl_market.research.prop_corr                  # measured prop-to-game correlations
+
+Player props need a marginal chance from you (a line, a projection); the engine supplies how the stat moves with game margin and total,
+measured within-player on 2018 to 2025 games (for example QB passing TDs vs. game total: Spearman +0.50, QB passing yards: +0.37).
+The site's **Parlay lab** tab and `/parlay/build` expose all of it.
+
+**Read the payout column carefully.** "Pays if independent" assumes a book multiplies the leg odds. Books price same-game correlation,
+so that number is an upper bound; the useful comparison is simulated chance vs. the fair payout. The simulator measures *chance*; it
+does not claim any combination beats a book's price.
+
+## Live in-game logging (new)
+
+    make wp                                   # once: train the in-game win-probability model (about 30 seconds)
+    python -m nfl_market.live.feed --probe    # check the feed parses a live game the way the TV shows it
+    make live                                 # during games: every 5 seconds, log feed + model + Kalshi price
+    python -m nfl_market.live.lag             # after: how fast did Kalshi reprice each scoring play?
+
+The question is measured, not assumed: for each scoring play, how much of Kalshi's move had already happened when our feed showed the
+score, and how much was left 5, 10, 20 and 40 seconds later? A free feed trails the broadcast, so negative lags (the market moved first)
+are an expected result and say the feed is the slow part. The lag math is unit-tested against synthetic games with a known delay.
+The ESPN endpoint is unofficial; the parser returns None on anything unexpected, and the logger keeps raw payloads on score changes so parsing can be audited.
+
+## Hosted demo
+
+`.github/workflows/pages.yml` publishes the site with demo data to GitHub Pages: repository Settings, Pages, Source: GitHub Actions.
+The hosted page never touches your database or any live feed.
+
 ## Reproduce
 
     pip install -r requirements.txt
     python -m nfl_market.research.hypothesis_lab            # about 25 seconds, appends to experiments/LOG.md
-    python -m pytest                    # 43 tests
+    python -m nfl_market.research.model_shootout            # about 10 seconds; then python -m nfl_market.research.backtest
+    python -m pytest                    # 69 tests
     python -m nfl_market.research.score_journal --template  # then fill actuals_template.csv and run --actuals
 
 ## Limitations
 
-- Moneyline games only; no player props or play-by-play data, so ideas like "performs well under pressure" are untested here
-  (that needs a split-half persistence test on play-by-play).
+- The win model uses moneyline games only; prop legs take your probability as input and only the correlation is measured. Play-by-play is used for the in-game model only; ideas like "performs well under pressure" are untested (that needs a split-half persistence test).
 - Historical Vegas lines are from nflreadpy; Kalshi history is shorter, so the Kalshi comparison has a smaller sample than the Vegas one.
 - One regular-season sample per year; a small real edge would need many more seasons to detect.
 - Paper trading only. Nothing here places an order.
@@ -88,11 +166,12 @@ Run the Kalshi pull on a schedule (cron or GitHub Actions) to build price histor
 ## Layout
     nfl_market/
       collect/      nfl_pull, kalshi_pull, kalshi_backfill, stats_pull   (get data)
-      research/     hypothesis_lab, calibration, kalshi_vs_vegas, edge_test, score_journal   (the experiments)
-      db.py model.py slip.py build_dataset.py predict.py                  (core logic)
+      research/     hypothesis_lab, calibration, kalshi_vs_vegas, edge_test, score_journal, parlay_validation, prop_corr, model_shootout, backtest   (the experiments)
+      live/         wp_model, feed, kalshi_live, logger, lag   (in-game model and live logging)
+      db.py model.py slip.py parlay_engine.py build_dataset.py predict.py                  (core logic)
       api.py static/ guide.json                                           (the website)
       paths.py                                                            (every file location in one place)
-    tests/          43 tests (run in CI)
+    tests/          69 tests (run in CI)
     experiments/    hypothesis-lab results and LOG.md
     data/           prediction journal and scoring outputs
     docs/           GUIDE.md (generated)

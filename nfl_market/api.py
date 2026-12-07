@@ -371,6 +371,86 @@ def slip_parlay(prices: str, stake: float = Query(10, ge=0, le=100000),
 
 
 # ---------------------------------------------------------------- guide + status
+_POOL = {}
+
+
+def _pool(conn):
+    if "p" not in _POOL:
+        import pandas as pd
+        from nfl_market.parlay_engine import Pool
+        _POOL["p"] = Pool.from_games(pd.read_sql_query(
+            "SELECT season, game_type, home_score, away_score, spread_line, total_line FROM nfl_games", conn))
+    return _POOL["p"]
+
+
+@app.get("/parlay/build")
+def parlay_build(game_id: str, min_legs: int = 2, max_legs: int = 4, top: int = 20,
+                 sort: str = Query("joint_p", pattern="^(joint_p|lift|ev_if_independent_pct)$"), props: str = ""):
+    """Best same-game combinations for one game, priced from a simulation of that game. Props are a JSON list of
+    {preset, team, p, label, side}. Paper analysis only: nothing is placed."""
+    import json
+    from nfl_market.parlay_engine import PROP_RHO, Sim, build_parlays, legs_for_game, prop_leg
+    conn = connect()
+    g = conn.execute("""SELECT spread_line, total_line, home_moneyline, away_moneyline, home_team, away_team, gameday
+                        FROM nfl_games WHERE game_id=?""", (game_id,)).fetchone()
+    if not g or g[0] is None or g[1] is None:
+        raise HTTPException(404, "That game has no spread and total yet. Run nfl_pull.py to refresh lines.")
+    if not (2 <= min_legs <= max_legs <= 5):
+        raise HTTPException(400, "Use 2 to 5 legs.")
+    legs = legs_for_game(g[0], g[1], g[2], g[3])
+    try:
+        for pr in (json.loads(props) if props else [])[:6]:
+            legs.append(prop_leg(pr["preset"], pr["team"], min(.97, max(.03, float(pr["p"]))), str(pr["label"])[:60], side=pr.get("side", "over")))
+    except (KeyError, ValueError, TypeError) as e:
+        raise HTTPException(400, f"Bad props: {e}. Presets: {', '.join(PROP_RHO)}")
+    sim = Sim(g[0], g[1], _pool(conn), n=60000)
+    df = build_parlays(sim, legs, min_legs=min_legs, max_legs=max_legs, top=top, sort=sort, home=g[4], away=g[5])
+    return {"disclaimer": DISCLAIMER, "game": {"home": g[4], "away": g[5], "date": g[6], "spread_home": g[0], "total": g[1]},
+            "n_legs_available": len(legs), "pool_games": len(_pool(conn)), "combos": df.round(4).to_dict("records"),
+            "note": "Pays-if-independent is an upper bound. Books price same-game correlation, so real payouts sit closer to the fair payout."}
+
+
+@app.get("/parlay/presets")
+def parlay_presets():
+    from nfl_market.parlay_engine import PROP_RHO
+    return {"presets": {k: {"rho_margin": round(float(v[0]), 3), "rho_total": round(float(v[1]), 3)} for k, v in PROP_RHO.items()}}
+
+
+@app.get("/backtest")
+def backtest_view():
+    """Results of research/backtest.py: simple rules replayed on closing prices, vig included. Paper only."""
+    import json
+    from nfl_market.paths import EXPERIMENTS
+    f = EXPERIMENTS / "backtest.json"
+    if not f.exists():
+        raise HTTPException(404, "No backtest yet. Run: python -m nfl_market.research.model_shootout && python -m nfl_market.research.backtest")
+    return {"disclaimer": DISCLAIMER, **json.loads(f.read_text())}
+
+
+@app.get("/live/games")
+def live_games():
+    """Games with logged live ticks (python -m nfl_market.live.logger), newest first."""
+    rows = connect().execute("""SELECT game, COUNT(*), MIN(ts), MAX(ts) FROM live_ticks GROUP BY game ORDER BY MAX(ts) DESC""").fetchall()
+    return {"disclaimer": DISCLAIMER, "games": [{"game": r[0], "ticks": r[1], "first": r[2], "last": r[3]} for r in rows]}
+
+
+@app.get("/live/ticks")
+def live_ticks(game: str, max_points: int = Query(700, ge=50, le=5000)):
+    """The model's win probability beside Kalshi's price through one game, thinned to at most max_points."""
+    import pandas as pd
+    from nfl_market.live.lag import events, summarize
+    df = pd.read_sql_query("SELECT ts, qtr, secs, home_score, away_score, wp_model, k_mid, k_bid, k_ask FROM live_ticks WHERE game=? ORDER BY ts",
+                           connect(), params=(game,))
+    if df.empty:
+        raise HTTPException(404, "No ticks for that game.")
+    ev = events(df)
+    step = max(1, len(df) // max_points)
+    thin = df.iloc[::step]
+    return {"disclaimer": DISCLAIMER, "game": game, "n_ticks": len(df), "t0": float(df.ts.iloc[0]),
+            "ticks": thin.where(thin.notna(), None).round(4).to_dict("records"),
+            "events": [{k: (None if v != v else v) for k, v in e.items()} for e in ev], "summary": summarize(ev)}
+
+
 @app.get("/ledger")
 def ledger_view():
     """The live, hash-chained forecast record: Brier vs market, cumulative gap, paper trades."""
