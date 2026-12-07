@@ -284,15 +284,47 @@ def mismatches(limit: int = 15, min_rank: int = 24):
                 continue
             league = conn.execute("""SELECT AVG(per_game) FROM def_vs_pos WHERE season=? AND stat_key=?""",
                                   (season, key)).fetchone()[0]
+            card = conn.execute("""SELECT player_id, position, headshot_url FROM player_cards
+                                   WHERE season=? AND team=? AND player=? LIMIT 1""", (season, offense, p[0])).fetchone()
             out.append({"defense": defense, "offense": offense, "date": day, "kickoff_et": ko,
                         "stat": label, "defense_rank": r[0], "allowed_per_game": round(r[1], 1),
                         "league_avg_allowed": round(league, 1),
                         "player": p[0], "player_per_game": round(p[1], 1), "player_games": p[2],
                         "softness_pct": round((r[1] / league - 1) * 100, 1),
-                        "naive_projection": round(p[1] * r[1] / league, 1)})
+                        "naive_projection": round(p[1] * r[1] / league, 1),
+                        # added for player cards (may be null until stats_pull.py is re-run)
+                        "player_id": card[0] if card else None, "player_position": card[1] if card else None,
+                        "player_headshot": card[2] if card else None})
     out.sort(key=lambda x: -x["softness_pct"])
     return {"season": season, "week": wk, "mismatches": out[:limit],
             "caveat": "Descriptive only. naive_projection = player season average x (what the defense allows / league average). Sportsbooks already price these matchups, and ranks are noisy. Test before trusting."}
+
+
+PLAYER_KEYS = ["player_id", "player", "team", "position", "headshot_url", "games", "pass_yds", "pass_td",
+               "interceptions", "rush_yds", "rush_td", "receptions", "targets", "rec_yds", "rec_td"]
+
+
+@app.get("/players")
+def players(team: str | None = None, position: str | None = None, limit: int = 12):
+    """Player cards: season totals and per-game averages for skill-position players (nflverse data).
+    Totals are per team: a player who changed teams has one card for each team.
+    Sorted by total yards per game, so a team's main contributors come first. Descriptive only."""
+    conn = connect(); season = current_season(conn)
+    q, args = "SELECT " + ", ".join(PLAYER_KEYS) + " FROM player_cards WHERE season=?", [season]
+    if team:
+        q += " AND team=?"; args.append(team.upper())
+    if position:
+        q += " AND position=?"; args.append(position.upper())
+    q += " AND games > 0 ORDER BY (pass_yds + rush_yds + rec_yds) * 1.0 / games DESC, player, team LIMIT ?"
+    args.append(max(1, min(limit, 60)))
+    out = []
+    for r in conn.execute(q, args).fetchall():
+        d = dict(zip(PLAYER_KEYS, r)); g = d["games"] or 1
+        d["per_game"] = {"pass_yds": round(d["pass_yds"] / g, 1), "rush_yds": round(d["rush_yds"] / g, 1),
+                         "receptions": round(d["receptions"] / g, 1), "rec_yds": round(d["rec_yds"] / g, 1)}
+        out.append(d)
+    return {"season": season, "team": team.upper() if team else None, "players": out,
+            "note": "Regular-season stats from nflverse. Run stats_pull.py to refresh. Descriptive only, not a prediction."}
 
 
 @app.get("/report")

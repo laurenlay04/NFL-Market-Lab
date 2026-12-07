@@ -129,6 +129,40 @@
   .pill.k.none { border-style:dashed; background:none; opacity:.55; }
   button.pill.k { cursor:pointer; transition:transform .08s, background .12s; } button.pill.k:hover { background:color-mix(in srgb,var(--series-2) 22%,transparent); } button.pill.k:active { transform:scale(.97); }
   button.pill.k.on { background:var(--mint); border-color:var(--mint); color:var(--mint-ink); box-shadow:0 0 0 3px color-mix(in srgb,var(--mint) 25%,transparent); }
+  /* team logos (ESPN image links from nflverse team data) and player cards */
+  .tlogo { width:1.25em; height:1.25em; object-fit:contain; vertical-align:-.25em; margin-right:.35em; flex:0 0 auto; }
+  .tname .tlogo { width:30px; height:30px; vertical-align:-6px; margin-right:8px; }
+  .gt .tlogo { width:22px; height:22px; vertical-align:-4px; margin-right:5px; }
+  .pick .name .tlogo { width:24px; height:24px; vertical-align:-5px; }
+  td .tlogo { width:20px; height:20px; vertical-align:-5px; }
+  .teambtn { appearance:none; font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; display:inline-flex; align-items:center; }
+  .teambtn:focus-visible { outline:2px solid var(--mint); outline-offset:2px; border-radius:4px; }
+  .pcard, .tcard { --tc:var(--tcl,var(--surface-3)); } html:not([data-theme="light"]) .pcard, html:not([data-theme="light"]) .tcard { --tc:var(--tcd,var(--tcl,var(--surface-3))); }
+  .tcard { border-radius:22px; background:var(--surface-2); border:1px solid var(--grid); padding:16px 18px; margin:6px 0 18px; border-top:6px solid var(--tc,var(--grid)); }
+  .tcard .th { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .tcard .th img { width:64px; height:64px; object-fit:contain; }
+  .tcard .th h3 { margin:0; font-family:var(--display); font-size:28px; line-height:1; }
+  .tcard .th .xbtn { margin-left:auto; }
+  .tcard .tstats { display:flex; gap:18px; flex-wrap:wrap; margin:12px 0 4px; font-variant-numeric:tabular-nums; }
+  .tcard .tstats span { display:block; font-size:11.5px; color:var(--text-secondary); } .tcard .tstats b { font-family:var(--display); font-size:20px; }
+  .pgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; margin:12px 0; }
+  .pcard { position:relative; overflow:hidden; border-radius:18px; background:var(--surface-2); border:1px solid var(--grid); padding:14px 14px 12px; }
+  .pcard::before { content:""; position:absolute; inset:0 0 auto 0; height:70px; background:linear-gradient(135deg,var(--tc,var(--surface-3)),color-mix(in srgb,var(--tc,var(--surface-3)) 30%,transparent)); opacity:.85; }
+  .pcard > * { position:relative; }
+  .pcard .ptop { display:flex; align-items:flex-end; gap:10px; min-height:76px; }
+  .pcard .ava { width:72px; height:72px; border-radius:50%; object-fit:cover; object-position:top; background:var(--surface-3); border:3px solid var(--surface-2); flex:0 0 auto; }
+  .pcard .ava.init { display:flex; align-items:center; justify-content:center; font:800 24px var(--display); color:var(--text-secondary); }
+  .pcard .plogo { position:absolute; right:0; top:0; width:38px; height:38px; object-fit:contain; filter:drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+  .pcard .pn { font-family:var(--display); font-size:19px; font-weight:800; line-height:1.05; margin-top:8px; }
+  .pcard .pp { font-size:12px; color:var(--text-secondary); margin-top:2px; }
+  .pcard .pst { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:10px; font-variant-numeric:tabular-nums; }
+  .pcard .pst div { background:var(--surface-1); border-radius:10px; padding:6px 6px 5px; text-align:center; }
+  .pcard .pst span { display:block; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-secondary); }
+  .pcard .pst b { font-family:var(--display); font-size:17px; }
+  .pcard .pst .pstat { grid-column:1/-1; background:none; padding:4px 0 0; text-align:left; font-size:12.5px; font-weight:700; }
+  .pcard .pst .pstat span { display:inline; font-size:11.5px; font-weight:400; letter-spacing:0; text-transform:none; }
+  .pcard .pvs { margin-top:10px; font-size:12.5px; color:var(--text-secondary); border-top:1px solid var(--grid); padding-top:8px; }
+  .pcard .pvs b { color:var(--text-primary); }
   .gfoot { font-size:12.5px; color:var(--text-secondary); border-top:1px solid var(--grid); padding:10px 0 8px; }
   .key { display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--text-secondary); margin:4px 0 4px; }
   .key i { display:inline-block; vertical-align:middle; margin-right:6px; } .key .k1 { width:20px; height:5px; border-radius:3px; background:var(--series-2); } .key .k2 { width:3px; height:12px; border-radius:2px; background:var(--series-1); }
@@ -291,7 +325,23 @@
 const DEMO = new URLSearchParams(location.search).has("demo");
 const $ = s => document.querySelector(s);
 const TEAM_NAMES={ARI:"Arizona Cardinals",ATL:"Atlanta Falcons",BAL:"Baltimore Ravens",BUF:"Buffalo Bills",CAR:"Carolina Panthers",CHI:"Chicago Bears",CIN:"Cincinnati Bengals",CLE:"Cleveland Browns",DAL:"Dallas Cowboys",DEN:"Denver Broncos",DET:"Detroit Lions",GB:"Green Bay Packers",HOU:"Houston Texans",IND:"Indianapolis Colts",JAX:"Jacksonville Jaguars",KC:"Kansas City Chiefs",LA:"Los Angeles Rams",LAC:"Los Angeles Chargers",LV:"Las Vegas Raiders",MIA:"Miami Dolphins",MIN:"Minnesota Vikings",NE:"New England Patriots",NO:"New Orleans Saints",NYG:"New York Giants",NYJ:"New York Jets",PHI:"Philadelphia Eagles",PIT:"Pittsburgh Steelers",SEA:"Seattle Seahawks",SF:"San Francisco 49ers",TB:"Tampa Bay Buccaneers",TEN:"Tennessee Titans",WAS:"Washington Commanders"};
+/* Team logo links and colors, copied from nflverse's team table (nflreadpy load_teams(): team_logo_espn slug, team_color, team_color2). */
+const TEAM_META={ARI:["ari","#97233F","#000000"],ATL:["atl","#A71930","#000000"],BAL:["bal","#241773","#9E7C0C"],BUF:["buf","#00338D","#C60C30"],CAR:["car","#0085CA","#000000"],CHI:["chi","#0B162A","#E64100"],
+  CIN:["cin","#FB4F14","#000000"],CLE:["cle","#FF3C00","#311D00"],DAL:["dal","#002244","#B0B7BC"],DEN:["den","#002244","#FB4F14"],DET:["det","#0076B6","#B0B7BC"],GB:["gb","#203731","#FFB612"],HOU:["hou","#03202F","#A71930"],
+  IND:["ind","#002C5F","#A5ACAF"],JAX:["jax","#006778","#000000"],KC:["kc","#E31837","#FFB612"],LA:["lar","#003594","#FFD100"],LAR:["lar","#003594","#FFD100"],LAC:["lac","#007BC7","#FFC20E"],LV:["lv","#000000","#A5ACAF"],
+  MIA:["mia","#008E97","#F58220"],MIN:["min","#4F2683","#FFC62F"],NE:["ne","#002244","#C60C30"],NO:["no","#D3BC8D","#000000"],NYG:["nyg","#0B2265","#A71930"],NYJ:["nyj","#003F2D","#000000"],PHI:["phi","#004C54","#A5ACAF"],
+  PIT:["pit","#000000","#FFB612"],SEA:["sea","#002244","#69BE28"],SF:["sf","#AA0000","#B3995D"],TB:["tb","#A71930","#322F2B"],TEN:["ten","#4495D2","#D50A0A"],WAS:["wsh","#5A1414","#FFB612"]};
+const logoUrl=c=>TEAM_META[c]?`https://a.espncdn.com/i/teamlogos/nfl/500/${TEAM_META[c][0]}.png`:"";
+const teamColor=c=>TEAM_META[c]?TEAM_META[c][1]:"";
+/* black and near-black team colors vanish on the dark theme, so the dark theme uses the team's second color for those teams */
+const lum=h=>{ const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4); return .2126*v[0]+.7152*v[1]+.0722*v[2]; };
+const darkBand=c=>{ const m=TEAM_META[c]; if(!m) return ""; return lum(m[1])>=.03?m[1]:(lum(m[2])>=.03?m[2]:"#5c6577"); };
+const bandStyle=c=>TEAM_META[c]?`--tcl:${teamColor(c)};--tcd:${darkBand(c)}`:"";
+/* decorative: the team name is always written next to it, so alt="" (screen readers skip it); a failed image just disappears */
+const logo=(c,cls="tlogo")=>TEAM_META[c]?`<img class="${cls}" src="${logoUrl(c)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:"";
 const T = c => TEAM_NAMES[c] ? `<abbr title="${TEAM_NAMES[c]}">${c}</abbr>` : (c ?? "");
+const TL = c => logo(c)+T(c);
+const esc = v => String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
 let GUIDE=null;
 async function loadGuide(){ if(!GUIDE){ const r=await fetch("/guide"); GUIDE=await r.json(); } return GUIDE; }
@@ -333,9 +383,16 @@ const demoLedger=(()=>{ const series=[],names=["KC@BUF","DET@GB","SF@SEA","MIA@N
   names.forEach((g,i)=>{ const m=.4+.05*(i%5), k=.42+.045*(i%4), w=(i*7)%3!==0?1:0, d=(m-w)**2-(k-w)**2; c+=d; series.push({date:`2026-11-${String(2+i*2).padStart(2,"0")}`,game:g,model_p:m,market_p:k,home_win:w,diff:d,cum_diff:+c.toFixed(4)}); });
   return {chain_ok:true,entries:31,first_bad_id:null,forecast_games:16,pending:6,graded:10,model_brier:.2284,market_brier:.2175,model_brier_same_games:.2284,coin_brier:.25,series,
     trades:[],last_logged:new Date(Date.now()-3600e3*2).toISOString()}; })();
+/* made-up players for the demo page: no headshots, so cards show initials */
+const demoPlayers=team=>{ team=team||"KC"; const r=[["QB","Demo Passer",12,3180,22,7,140,1,0,0,0,0],["RB","Demo Runner",12,0,0,0,910,8,34,45,260,2],
+  ["WR","Demo Wideout",12,0,0,0,12,0,78,110,1040,7],["TE","Demo Tight End",11,0,0,0,0,0,52,70,560,4],["WR","Demo Slot",12,0,0,0,30,0,49,68,590,3]];
+  return {season:2026,team,note:"Demo data (made-up players).",players:r.map(([pos,n,g,py,ptd,int,ry,rtd,rec,tg,yd,rctd],i)=>({player_id:"demo"+i,player:n,team,position:pos,headshot_url:null,games:g,
+    pass_yds:py,pass_td:ptd,interceptions:int,rush_yds:ry,rush_td:rtd,receptions:rec,targets:tg,rec_yds:yd,rec_td:rctd,
+    per_game:{pass_yds:+(py/g).toFixed(1),rush_yds:+(ry/g).toFixed(1),receptions:+(rec/g).toFixed(1),rec_yds:+(yd/g).toFixed(1)}}))}; };
 async function api(path){
   if (DEMO && !path.startsWith("/guide") && !path.startsWith("/status")) { if (path.startsWith("/live/games")) return {games:[{game:demoLive.game,ticks:420}]}; if (path.startsWith("/live/ticks")) return demoLive; if (path.startsWith("/backtest")) return demoBacktest; if (path.startsWith("/parlay/build")) return demoParlay; if (path.startsWith("/ledger")) return demoLedger; if (path.startsWith("/slip/markets")) return demoSlip; if (path.startsWith("/stats/teams")) return demoTeams; if (path.startsWith("/mismatches")) return demoMis; if (path.startsWith("/report")) return demoReport;
     if (path.startsWith("/stats/defense")) return {label:"WR receiving yards",week:14,note:"Demo.",defenses:[{team:"TEN",allowed_per_game:199.2,rank:32,games:12,next_opponent:null}]};
+    if (path.startsWith("/players")) return demoPlayers(new URLSearchParams(path.split("?")[1]||"").get("team"));
     if (path.startsWith("/record")) return demoRecord; if (path.startsWith("/picks")) return demoPicks; return {games: demoGames}; }
   const r = await fetch(path); if(!r.ok) throw new Error(path+" "+r.status); return r.json();
 }
@@ -454,7 +511,7 @@ function ledgerView(led){
   const rows=`<table><thead><tr><th>Date</th><th>Game</th><th class="num">Model</th><th class="num">Market</th><th class="num">Home won</th></tr></thead><tbody>
     ${[...s.series].reverse().slice(0,30).map(x=>`<tr><td>${x.date}</td><td>${x.game}</td><td class="num">${(x.model_p*100).toFixed(0)}%</td><td class="num">${x.market_p==null?"–":(x.market_p*100).toFixed(0)+"%"}</td><td class="num">${x.home_win?"Yes":"No"}</td></tr>`).join("")}</tbody></table>`;
   const tr=s.trades.length?more(`Paper trades from the ledger (${s.trades.length})`,`<table><thead><tr><th>Date</th><th>Pick</th><th class="num">Price</th><th class="num">Result</th><th class="num">Units</th></tr></thead><tbody>
-    ${s.trades.map(x=>`<tr><td>${x.date}</td><td>${T(x.pick)}</td><td class="num">${x.price}</td><td class="num">${x.won?"Won":"Lost"}</td><td class="num">${sgn(x.pnl_units)}</td></tr>`).join("")}</tbody></table>`):"";
+    ${s.trades.map(x=>`<tr><td>${x.date}</td><td>${TL(x.pick)}</td><td class="num">${x.price}</td><td class="num">${x.won?"Won":"Lost"}</td><td class="num">${sgn(x.pnl_units)}</td></tr>`).join("")}</tbody></table>`):"";
   return chips+tiles+chart+more("Show every graded forecast",rows)+tr;
 }
 function wireLedger(){ wireTips(); wireHover("lg"); }
@@ -468,7 +525,7 @@ function recordView(rec){
   const buckets=`<table><thead><tr><th>Model vs market gap</th><th class="num">Trades</th><th class="num">Won</th><th class="num">Win rate</th><th class="num">Avg price</th><th class="num">Net units</th></tr></thead><tbody>
     ${rec.by_gap.map(b=>`<tr><td>${b.label}</td><td class="num">${b.n}</td><td class="num">${b.wins}</td><td class="num">${b.win_rate==null?"–":(b.win_rate*100).toFixed(0)+"%"}</td><td class="num">${b.avg_price==null?"–":(b.avg_price*100).toFixed(0)+"%"}</td><td class="num">${b.n?sgn(b.units):"–"}</td></tr>`).join("")}</tbody></table>`;
   const log=`<table><thead><tr><th>Date</th><th>Pick</th><th class="num">Gap</th><th class="num">Price</th><th class="num">Result</th><th class="num">Net units</th></tr></thead><tbody>
-    ${t.map(x=>`<tr><td>${x.date}</td><td>${T(x.pick)}</td><td class="num">${x.gap_pts}</td><td class="num">${x.price}</td><td class="num">${x.won?"Won":"Lost"}</td><td class="num">${sgn(x.pnl_units)}</td></tr>`).join("")}</tbody></table>`;
+    ${t.map(x=>`<tr><td>${x.date}</td><td>${TL(x.pick)}</td><td class="num">${x.gap_pts}</td><td class="num">${x.price}</td><td class="num">${x.won?"Won":"Lost"}</td><td class="num">${sgn(x.pnl_units)}</td></tr>`).join("")}</tbody></table>`;
   return tiles+verdict+chartCard("Cumulative net units","Every paper trade, filled at the ask, after fees.",lineG("lc",tradePts(t),{full:true,label:"Cumulative paper-trade units"}))+
     more("Does a bigger gap do better?",buckets)+more("Trade log",log)+`<p class="note">${s.note}</p>`;
 }
@@ -477,16 +534,44 @@ function wireRecord(){ wireTips(); wireHover("lc"); }
 const f1=v=>v==null?"–":(+v).toFixed(1), f2=v=>v==null?"–":(+v).toFixed(2), f3=v=>v==null?"–":(v>=0?"+":"")+(+v).toFixed(3);
 const STAT_OPTS={qb_pass_yds:"QB passing yards",rb_rush_yds:"RB rushing yards",rb_rec:"RB receptions",wr_rec_yds:"WR receiving yards",wr_rec:"WR receptions",te_rec_yds:"TE receiving yards",te_rec:"TE receptions"};
 
+/* ---- player cards ---- */
+const initials=n=>String(n||"?").split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)&&!/^(Jr\.?|Sr\.?|II|III|IV|V)$/.test(w)).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?";
+const avatar=(url,name)=>url?`<img class="ava" src="${esc(url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-i="${esc(initials(name))}" onerror="const d=document.createElement('div');d.className='ava init';d.textContent=this.dataset.i;this.replaceWith(d)">`
+  :`<div class="ava init" aria-hidden="true">${esc(initials(name))}</div>`;
+const POS_NAMES={QB:"Quarterback",RB:"Running back",WR:"Wide receiver",TE:"Tight end",FB:"Fullback"};
+function statTiles(pl){ const pg=pl.per_game||{}, t=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
+  if(pl.position==="QB") return t("Pass yds/g",f1(pg.pass_yds))+t("Pass TD",pl.pass_td)+t("INT",pl.interceptions);
+  if(pl.position==="RB"||pl.position==="FB") return t("Rush yds/g",f1(pg.rush_yds))+t("Rush TD",pl.rush_td)+t("Rec/g",f1(pg.receptions));
+  return t("Rec/g",f1(pg.receptions))+t("Rec yds/g",f1(pg.rec_yds))+t("Rec TD",pl.rec_td); }
+/* one card: headshot, team color band and logo, name, position; `tiles` is the stat row, `foot` an optional line under it */
+function playerCard({name,team,pos,headshot,sub,tiles,foot}){
+  return `<article class="pcard" style="${bandStyle(team)}" aria-label="${esc(name)}, ${esc(full(team))}">
+    ${logo(team,"plogo")}<div class="ptop">${avatar(headshot,name)}</div>
+    <div class="pn">${esc(name)}</div><div class="pp">${esc(POS_NAMES[pos]||pos||"")}${pos?" · ":""}${esc(full(team))}${sub?" · "+sub:""}</div>
+    <div class="pst">${tiles}</div>${foot?`<div class="pvs">${foot}</div>`:""}</article>`;
+}
+const playerCards=list=>list.length?`<div class="pgrid">${list.map(pl=>playerCard({name:pl.player,team:pl.team,pos:pl.position,headshot:pl.headshot_url,sub:`${pl.games} games`,tiles:statTiles(pl)})).join("")}</div>`
+  :`<div class="empty">No player stats saved yet. Run <code>python -m nfl_market.collect.stats_pull</code> to add them.</div>`;
+/* one card per player: a player who shows up for two stats (say WR receptions and WR receiving yards) gets both on the same card */
+function matchupCard(rows){
+  const x=rows[0], t=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
+  const tiles=rows.map(r=>`<div class="pstat">${esc(r.stat)} <span>· allows ${f1(r.allowed_per_game)}/g, league ${f1(r.league_avg_allowed)}</span></div>`+
+    t("Season avg",f1(r.player_per_game))+t("Def. rank",`${r.defense_rank}<small style="font-size:11px;color:var(--text-secondary)">/32</small>`)+t("Naive proj.",f1(r.naive_projection))).join("");
+  return playerCard({name:x.player,team:x.offense,pos:x.player_position,headshot:x.player_headshot,sub:`${x.player_games} games`,tiles,
+    foot:`vs ${TL(x.defense)} · ${esc(x.date)} ${x.kickoff_et?to12(x.kickoff_et)+" ET":""}`});
+}
+const groupByPlayer=list=>{ const g=new Map(); list.forEach(x=>{ const k=x.offense+"|"+x.player; if(!g.has(k)) g.set(k,[]); g.get(k).push(x); }); return [...g.values()]; };
 function matchupsView(m, d, stat){
+  const cards = m.mismatches.length ? `<div class="pgrid">${groupByPlayer(m.mismatches).map(matchupCard).join("")}</div>` : "";
   const watch = m.mismatches.length ? `<div class="tscroll" tabindex="0" role="region" aria-label="Matchup watchlist table, scrolls sideways"><table><thead><tr><th>Defense</th><th>Faces</th><th class="num" title="1 = allows the least, 32 = allows the most to this position">Def. rank</th><th class="num" title="What this defense gives up per game to the whole position">Allows / game</th><th class="num" title="Typical amount allowed by all 32 defenses">League avg</th><th class="num" title="The player's season average per game">Player avg</th><th class="num" title="Player average x (defense allows / league average). A rough back-of-envelope number, not a forecast">Naive projection</th></tr></thead><tbody>
-    ${m.mismatches.map(x=>`<tr><td class="match">${T(x.defense)}<div class="when">${x.stat}</div></td>
-      <td>${x.player}<div class="when">${T(x.offense)} · ${x.date} ${x.kickoff_et||""} ET</div></td>
+    ${m.mismatches.map(x=>`<tr><td class="match">${TL(x.defense)}<div class="when">${x.stat}</div></td>
+      <td>${esc(x.player)}<div class="when">${TL(x.offense)} · ${x.date} ${x.kickoff_et||""} ET</div></td>
       <td class="num">${x.defense_rank}</td><td class="num">${f1(x.allowed_per_game)}</td><td class="num">${f1(x.league_avg_allowed)}</td>
       <td class="num">${f1(x.player_per_game)}</td><td class="num"><b>${f1(x.naive_projection)}</b></td></tr>`).join("")}</tbody></table></div>`
     : `<div class="empty">No qualifying matchups right now.</div>`;
   const tbl = `<div class="tscroll" tabindex="0" role="region" aria-label="Defense vs position table, scrolls sideways"><table><thead><tr><th class="num">Rank</th><th>Defense</th><th class="num">Allows / game</th><th class="num">Games</th><th>Next opponent</th></tr></thead><tbody>
-    ${d.defenses.map(x=>`<tr><td class="num">${x.rank}</td><td class="match">${T(x.team)}</td><td class="num">${f1(x.allowed_per_game)}</td><td class="num">${x.games}</td><td>${x.next_opponent?T(x.next_opponent):"<span class='when'>none this week</span>"}</td></tr>`).join("")}</tbody></table></div>`;
-  return `<h2 class="sh">Matchup watchlist, Week ${m.week}</h2><p class="note" style="margin-top:0">${m.caveat}</p>${watch}
+    ${d.defenses.map(x=>`<tr><td class="num">${x.rank}</td><td class="match">${TL(x.team)}</td><td class="num">${f1(x.allowed_per_game)}</td><td class="num">${x.games}</td><td>${x.next_opponent?TL(x.next_opponent):"<span class='when'>none this week</span>"}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<h2 class="sh">Matchup watchlist, Week ${m.week}</h2><p class="note" style="margin-top:0">${m.caveat}</p>${m.mismatches.length?cards+more("Show as a table",watch):watch}
     <h2 class="sh">Defense vs position</h2>
     <p class="note" style="margin:0 0 8px"><label for="statSel">Pick a stat:</label> <select id="statSel">${Object.entries(STAT_OPTS).map(([k,v])=>`<option value="${k}" ${k===stat?"selected":""}>${v}</option>`).join("")}</select>
     &nbsp;Rank 32 = allows the most.</p>${tbl}`;
@@ -499,11 +584,24 @@ function teamsView(d){
   const draw=(key,asc)=>{
     const rows=[...teams].sort((a,b)=>{const x=a[key],y=b[key]; return (typeof x==="string"?x.localeCompare(y):x-y)*(asc?1:-1);});
     document.querySelectorAll("th.sort").forEach(th=>th.setAttribute("aria-sort",th.dataset.k===key?(asc?"ascending":"descending"):"none"));
-    $("#tbody").innerHTML=rows.map(t=>`<tr><td class="match">${T(t.team)}</td><td class="num">${t.record}</td><td class="num">${f1(t.ppg)}</td><td class="num">${f1(t.papg)}</td><td class="num">${f3(t.off_epa_play)}</td><td class="num">${t.off_epa_rank}</td><td class="num">${f3(t.def_epa_play)}</td><td class="num">${t.def_epa_rank}</td><td class="num">${f1(t.pass_ypg)}</td><td class="num">${f1(t.rush_ypg)}</td><td class="num">${f1(t.pass_allowed_ypg)}</td><td class="num">${f1(t.rush_allowed_ypg)}</td></tr>`).join("");
+    $("#tbody").innerHTML=rows.map(t=>`<tr><td class="match"><button type="button" class="teambtn" data-team="${esc(t.team)}" aria-label="Show ${esc(full(t.team))} team card and players">${logo(t.team)}${t.team}</button></td><td class="num">${t.record}</td><td class="num">${f1(t.ppg)}</td><td class="num">${f1(t.papg)}</td><td class="num">${f3(t.off_epa_play)}</td><td class="num">${t.off_epa_rank}</td><td class="num">${f3(t.def_epa_play)}</td><td class="num">${t.def_epa_rank}</td><td class="num">${f1(t.pass_ypg)}</td><td class="num">${f1(t.rush_ypg)}</td><td class="num">${f1(t.pass_allowed_ypg)}</td><td class="num">${f1(t.rush_allowed_ypg)}</td></tr>`).join("");
   };
+  const showTeam=async code=>{ const t=teams.find(x=>x.team===code), box=$("#teamcard"); if(!t||!box) return;
+    box.innerHTML=`<div class="empty loading">Loading ${esc(full(code))}…</div>`; store.set("team_card",code);
+    let pl=null; try{ pl=await api("/players?team="+encodeURIComponent(code)+"&limit=8"); }catch(e){}
+    const st=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
+    box.innerHTML=`<section class="tcard" style="${bandStyle(code)}" aria-label="${esc(full(code))} team card">
+      <div class="th">${logo(code,"")}<div><h3>${esc(full(code))}</h3><div class="when">${t.record} · ${d.season} season</div></div>
+        <button type="button" class="xbtn" id="tc-close" aria-label="Close team card">✕</button></div>
+      <div class="tstats">${st("Pts/g",f1(t.ppg))}${st("Allowed/g",f1(t.papg))}${st("Off rank",t.off_epa_rank+"/32")}${st("Def rank",t.def_epa_rank+"/32")}${st("Pass yds/g",f1(t.pass_ypg))}${st("Rush yds/g",f1(t.rush_ypg))}</div>
+      <h3 class="sh" style="margin:14px 0 0;font-size:18px">Top players</h3><p class="note" style="margin:2px 0 0">Ordered by total yards per game.${pl&&pl.note?" "+esc(pl.note):""}</p>
+      ${pl?playerCards(pl.players):`<div class="empty">Player stats are not available yet. Run <code>python -m nfl_market.collect.stats_pull</code>.</div>`}</section>`;
+    $("#tc-close").addEventListener("click",()=>{ box.innerHTML=""; store.set("team_card",""); });
+    box.scrollIntoView({block:"nearest",behavior:"smooth"}); };
   setTimeout(()=>{ let cur="off_epa_rank",asc=true; draw(cur,asc);
+    $("#tbody").addEventListener("click",e=>{ const b=e.target.closest(".teambtn"); if(b) showTeam(b.dataset.team); });
     document.querySelectorAll("th.sort").forEach(th=>th.addEventListener("click",()=>{ const k=th.dataset.k; asc=(k===cur)?!asc:(k==="team"||k.endsWith("rank")); cur=k; draw(k,asc); })); },0);
-  return `<p class="note" style="margin-top:0">${d.note} Select a column to sort. Scrolls sideways on small screens.</p><div class="tscroll" tabindex="0" role="region" aria-label="Team stats table, scrolls sideways"><table><thead><tr>${cols.map(([k,l])=>`<th class="sort ${k==="team"||k==="record"?"":"num"}" data-k="${k}" aria-sort="none" title="${COLTIPS[k]||"Select to sort"}"><button type="button" class="thbtn">${l}</button></th>`).join("")}</tr></thead><tbody id="tbody"></tbody></table></div>`;
+  return `<p class="note" style="margin-top:0">${d.note} Select a column to sort, or a team name to see its team card and top players. Scrolls sideways on small screens.</p><div id="teamcard" aria-live="polite"></div><div class="tscroll" tabindex="0" role="region" aria-label="Team stats table, scrolls sideways"><table><thead><tr>${cols.map(([k,l])=>`<th class="sort ${k==="team"||k==="record"?"":"num"}" data-k="${k}" aria-sort="none" title="${COLTIPS[k]||"Select to sort"}"><button type="button" class="thbtn">${l}</button></th>`).join("")}</tr></thead><tbody id="tbody"></tbody></table></div>`;
 }
 
 function reportView(r){
@@ -730,7 +828,7 @@ function teamRow(g,side,upcoming,sl){
     kp=`<button type="button" class="pill k" data-pick="${pickAttr(pk)}" aria-pressed="false" aria-label="${pk.label}: Kalshi ${Math.round(price*100)}%. Add to paper picks" title="${Math.round(price*100)}¢ to buy one. Tap to add to your picks."><small>Kalshi</small><b>${Math.round(price*100)}%</b></button>`; }
   const f=g.facts&&g.facts[side], qb=side==="home"?g.home_qb_out:g.away_qb_out;
   const won=!upcoming&&g.home_score!=null&&g.home_score!==g.away_score&&((side==="home")===(g.home_score>g.away_score));
-  return `<div class="trow"><div><div class="tname">${full(team)}${won?`<span class="chip">Won</span>`:""}</div>
+  return `<div class="trow"><div><div class="tname">${logo(team)}${full(team)}${won?`<span class="chip">Won</span>`:""}</div>
     <div class="tbar" aria-hidden="true">${k!=null?`<i style="width:${k*100}%"></i>`:""}${m!=null?`<b style="left:${m*100}%"></b>`:""}</div>
     <div class="tfacts">${factsLine(f,qb)}</div></div>${modelPill}${kp}</div>`;
 }
@@ -738,7 +836,7 @@ function gameCard(g,upcoming,sl){
   const lead=g.edge==null?"":(g.edge>0?g.home_team:g.away_team), gap=g.edge==null?0:Math.round(Math.abs(g.edge)*100);
   const when=!upcoming&&g.home_score!=null?`Final · ${g.away_team} ${g.away_score}, ${g.home_team} ${g.home_score}`
     :`${g.kickoff_et?to12(g.kickoff_et)+" ET":g.date}${lineText(g)?" · Vegas "+lineText(g):""}`;
-  return `<section class="gcard"><header><div class="gt">${g.away_team}<i>@</i>${g.home_team}</div><div class="ko">${when}</div></header>
+  return `<section class="gcard"><header><div class="gt">${logo(g.away_team)}${g.away_team}<i>@</i>${logo(g.home_team)}${g.home_team}</div><div class="ko">${when}</div></header>
     ${teamRow(g,"away",upcoming,sl)}${teamRow(g,"home",upcoming,sl)}
     ${g.flagged?`<div class="gfoot"><span class="chip gapc" title="Model minus market, in points. In backtests the model trails the market, so a gap is usually the model missing something.">⚑ ${gap}-pt gap · the model is higher on ${full(lead)}</span></div>`:""}</section>`;
 }
@@ -753,7 +851,7 @@ function picksView(d){
   if(!d.picks.length) return `<div class="empty">No picks right now. Picks appear when the model and a live Kalshi price differ by 5+ points. Run <code>kalshi_pull.py</code> and <code>predict.py</code> to refresh.</div>`;
   return `<p class="note" style="margin-top:0">${d.caveat}</p>`+d.picks.map((p,i)=>{
     const pk={gameKey:`${p.date}|${p.away_team}|${p.home_team}`,game:`${p.away_team} @ ${p.home_team}`,team:p.pick,label:`${full(p.pick)} to win`,price:p.market_price,model:p.model_prob,ticker:""};
-    return `<div class="pick"><div class="top"><div><span class="rank">#${i+1}</span><span class="name">${full(p.pick)} to win</span>
+    return `<div class="pick"><div class="top"><div><span class="rank">#${i+1}</span><span class="name">${logo(p.pick)}${full(p.pick)} to win</span>
       <div class="when">${p.away_team} @ ${p.home_team} · ${p.date} ${p.kickoff_et?to12(p.kickoff_et)+" ET":""}</div></div><span class="chip gapc">+${p.gap_pts}-pt gap · paper pick</span></div>
       <div class="prow"><span class="pill m"><small>Model</small><b>${pct(p.model_prob)}</b></span>
         <button type="button" class="pill k" data-pick="${pickAttr(pk)}" aria-pressed="false" aria-label="${pk.label}: Kalshi ${pct(p.market_price)}. Add to paper picks" title="Tap to add to your picks"><small>Kalshi</small><b>${pct(p.market_price)}</b></button></div>
