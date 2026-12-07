@@ -44,8 +44,35 @@ def pull_defense_and_players(conn, season):
         g["per_game"] = g.total / g.games
         conn.executemany("INSERT INTO player_form VALUES (?,?,?,?,?,?)",
                          [(season, r.team, r.player_display_name, key, float(r.per_game), int(r.games)) for r in g.itertuples()])
+    save_player_cards(conn, season, p)
     conn.commit()
-    print(f"defense-vs-position + player form saved for {season}")
+    print(f"defense-vs-position + player form + player cards saved for {season}")
+
+
+CARD_POSITIONS = ("QB", "RB", "WR", "TE", "FB")
+
+
+def save_player_cards(conn, season, p):
+    """Season totals and headshot link for each skill-position player (nflverse data), for the site's player cards.
+    A player who changed teams is listed with the team of his most recent game."""
+    sub = p[p.position.isin(CARD_POSITIONS)].sort_values("week")
+    cols = {"passing_yards": "pass_yds", "passing_tds": "pass_td", "passing_interceptions": "interceptions",
+            "rushing_yards": "rush_yds", "rushing_tds": "rush_td", "receptions": "receptions",
+            "targets": "targets", "receiving_yards": "rec_yds", "receiving_tds": "rec_td"}
+    have = [c for c in cols if c in sub.columns]
+    agg = sub.groupby("player_id").agg(
+        player=("player_display_name", "last"), team=("team", "last"), position=("position", "last"),
+        headshot_url=("headshot_url", "last"), games=("week", "nunique"),
+        **{cols[c]: (c, "sum") for c in have}).reset_index()
+    for c in cols.values():
+        if c not in agg.columns:
+            agg[c] = 0
+    conn.execute("DELETE FROM player_cards WHERE season=?", (season,))
+    conn.executemany("INSERT INTO player_cards VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                     [(season, r.player_id, r.player, r.team, r.position,
+                       r.headshot_url if isinstance(r.headshot_url, str) else None, int(r.games),
+                       float(r.pass_yds), int(r.pass_td), int(r.interceptions), float(r.rush_yds), int(r.rush_td),
+                       int(r.receptions), int(r.targets), float(r.rec_yds), int(r.rec_td)) for r in agg.itertuples()])
 
 
 def pull_team_stats(conn, season):

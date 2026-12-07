@@ -107,7 +107,7 @@
    "title": "Matchups",
    "what": "Two tables built from real player and team stats: a watchlist of soft defenses facing productive players, and a ranking of every defense against each position.",
    "how": [
-    "Watchlist: each row is a defense that allows a lot to one position, facing the opposing team's best player at that position.",
+    "Watchlist: each player card is a productive player whose team faces a defense that allows a lot to his position. The card shows his season average, that defense's rank, and the naive projection. \"Show as a table\" lists the same rows in a table.",
     "\"Def. rank\" counts from 1 (allows the least) to 32 (allows the most). \"Allows / game\" is what that defense gives up to the whole position per game; \"League avg\" is the typical amount.",
     "\"Player avg\" is that player's season average. \"Naive projection\" is the player's average scaled by how soft the defense is: player average x (allows / league average).",
     "Defense vs position: pick a stat from the menu to rank all 32 defenses. Rank 32 is the softest. \"Next opponent\" shows who they play this week."
@@ -126,7 +126,8 @@
     "Pts/g and Pts allowed/g are average points scored and allowed per game.",
     "EPA/play (expected points added) measures how much each play helps or hurts the offense. Offense: higher is better. Defense: lower (more negative) is better.",
     "Off rank and Def rank: 1 is best of 32.",
-    "Pass/Rush yds are per game, for and against."
+    "Pass/Rush yds are per game, for and against.",
+    "Select a team name to open its team card: logo, key numbers, and player cards for its top players (ordered by total yards per game). Close it with the ✕."
    ],
    "example": "Sort by Off rank to see the best offenses first. A team with a good Off rank and a good Def rank is strong on both sides of the ball.",
    "watch_out": [
