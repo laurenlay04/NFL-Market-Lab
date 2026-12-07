@@ -38,6 +38,7 @@ research:
 	python -m nfl_market.research.hypothesis_lab
 	python -m nfl_market.research.calibration vegas
 	python -m nfl_market.research.model_shootout
+	python -m nfl_market.research.model_v2
 	python -m nfl_market.research.backtest
 
 parlay:
