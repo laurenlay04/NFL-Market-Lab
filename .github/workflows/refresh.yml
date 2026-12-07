@@ -1,0 +1,29 @@
+name: refresh-ledger
+# Records pre-kickoff forecasts on game days and commits data/ledger.csv, so git history is an outside timestamp.
+on:
+  schedule:
+    - cron: "17 * * * 0,1,4,6"     # hourly on Thu, Sat, Sun, Mon (UTC)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: ledger
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python -m nfl_market.collect.nfl_pull 2018 $(date +%Y)
+      - run: python -m nfl_market.collect.kalshi_pull --series KXNFLGAME
+      - run: python -m nfl_market.predict
+      - run: python -m nfl_market.ledger restore
+      - run: python -m nfl_market.ledger log
+      - run: python -m nfl_market.ledger verify
+      - run: python -m nfl_market.ledger export
+      - name: Commit the ledger if it changed
+        run: |
+          git config user.name "ledger-bot"; git config user.email "ledger-bot@users.noreply.github.com"
+          git add data/ledger.csv
+          git diff --cached --quiet || (git commit -m "ledger: new pre-kickoff forecasts" && git push)

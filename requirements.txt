@@ -1,0 +1,10 @@
+requests
+nflreadpy
+pandas
+pyarrow
+scikit-learn
+fastapi
+uvicorn
+scipy
+pytest
+httpx
