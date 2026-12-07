@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+nfl_market.db
+*.db
+.DS_Store
+actuals.csv
+actuals_template.csv
+journal_scored.csv
+data/actuals*.csv
+data/journal_scored.csv
+data/journal_report.md
+
+# trained in-game model (rebuilt by make wp)
+data/wp_model.pkl
