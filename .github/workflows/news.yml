@@ -1,0 +1,24 @@
+name: refresh-news
+# Once a day, pulls fresh news links for all 32 teams (injuries, QB status, coaching, trades) and commits data/news.json.
+# The /news endpoint uses data/news.json whenever your local database has no news yet.
+on:
+  schedule:
+    - cron: "7 11 * * *"           # daily, 11:07 UTC (5:07 AM Central)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: ledger                  # same group as refresh-ledger, so the two never push at once
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python -m nfl_market.collect.news_pull --all --export
+      - name: Commit the news if it changed
+        run: |
+          git config user.name "news-bot"; git config user.email "news-bot@users.noreply.github.com"
+          git add data/news.json
+          git diff --cached --quiet || (git commit -m "news: daily team news links" && git pull --rebase && git push)

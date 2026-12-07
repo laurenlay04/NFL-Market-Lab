@@ -389,7 +389,15 @@ const demoPlayers=team=>{ team=team||"KC"; const r=[["QB","Demo Passer",12,3180,
   return {season:2026,team,note:"Demo data (made-up players).",players:r.map(([pos,n,g,py,ptd,int,ry,rtd,rec,tg,yd,rctd],i)=>({player_id:"demo"+i,player:n,team,position:pos,headshot_url:null,games:g,
     pass_yds:py,pass_td:ptd,interceptions:int,rush_yds:ry,rush_td:rtd,receptions:rec,targets:tg,rec_yds:yd,rec_td:rctd,
     per_game:{pass_yds:+(py/g).toFixed(1),rush_yds:+(ry/g).toFixed(1),receptions:+(rec/g).toFixed(1),rec_yds:+(yd/g).toFixed(1)}}))}; };
+/* made-up news for the demo page (real links come from GET /news, refreshed daily by collect/news_pull.py) */
+const demoNews=q=>{ const p=new URLSearchParams(q), teams=p.get("team")?[p.get("team").toUpperCase()]:["HOU","PIT"];
+  const it=t=>[["injury",`Demo: ${t} starting receiver questionable with hamstring injury`,.92],["qb",`Demo: ${t} confirm starting quarterback for this week`,.81],
+    ["coaching",`Demo: ${t} offensive coordinator to take over play-calling`,.55],["roster",`Demo: ${t} sign veteran cornerback off practice squad`,.42]]
+    .map(([category,title,score],i)=>({title,url:"#",source:"Demo",published:"2026-12-07T1"+i+":00:00+00:00",category,players:[],score}));
+  return {game_id:p.get("game_id"),teams:teams.map(t=>({team:t,updated:"2026-12-07T11:07:00+00:00",items:it(t)})),
+    note:"Demo data (made-up headlines).",disclaimer:"Research tool. Paper trading only. Not betting advice."}; };
 async function api(path){
+  if (DEMO && path.startsWith("/news")) return demoNews(path.split("?")[1]||"");
   if (DEMO && !path.startsWith("/guide") && !path.startsWith("/status")) { if (path.startsWith("/live/games")) return {games:[{game:demoLive.game,ticks:420}]}; if (path.startsWith("/live/ticks")) return demoLive; if (path.startsWith("/backtest")) return demoBacktest; if (path.startsWith("/parlay/build")) return demoParlay; if (path.startsWith("/ledger")) return demoLedger; if (path.startsWith("/slip/markets")) return demoSlip; if (path.startsWith("/stats/teams")) return demoTeams; if (path.startsWith("/mismatches")) return demoMis; if (path.startsWith("/report")) return demoReport;
     if (path.startsWith("/stats/defense")) return {label:"WR receiving yards",week:14,note:"Demo.",defenses:[{team:"TEN",allowed_per_game:199.2,rank:32,games:12,next_opponent:null}]};
     if (path.startsWith("/players")) return demoPlayers(new URLSearchParams(path.split("?")[1]||"").get("team"));

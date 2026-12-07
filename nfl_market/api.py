@@ -327,6 +327,46 @@ def players(team: str | None = None, position: str | None = None, limit: int = 1
             "note": "Regular-season stats from nflverse. Run stats_pull.py to refresh. Descriptive only, not a prediction."}
 
 
+NEWS_NOTE = ("Headlines and links from public sources (Google News, ESPN), refreshed daily. Sorted by how likely "
+             "they are to matter for the game: injuries and QB status first. Context only. Paper trading only. Not betting advice.")
+
+
+def _news_for(conn, team, limit):
+    """Newest of: this database's team_news rows, or data/news.json (refreshed daily on GitHub; arrives with git pull)."""
+    import json
+    from nfl_market.collect.news_pull import NEWS_JSON
+    rows = conn.execute("""SELECT title, url, source, published, category, players, score, pulled_at
+                           FROM team_news WHERE team=? ORDER BY score DESC LIMIT ?""", (team, limit)).fetchall()
+    db = {"team": team, "updated": max(r[7] for r in rows) if rows else None,
+          "items": [{"title": r[0], "url": r[1], "source": r[2], "published": r[3], "category": r[4],
+                     "players": [p for p in (r[5] or "").split(",") if p], "score": r[6]} for r in rows]}
+    try:
+        t = json.loads(NEWS_JSON.read_text()).get("teams", {}).get(team)
+    except (OSError, ValueError):
+        t = None
+    if t and t.get("items") and (not rows or (t.get("updated") or "") > db["updated"]):
+        return {"team": team, "updated": t.get("updated"), "items": t["items"][:limit]}
+    return db
+
+
+@app.get("/news")
+def news(team: str | None = None, game_id: str | None = None, limit: int = Query(8, ge=1, le=30)):
+    """Recent news links that could sway a game: injuries, QB status, coaching changes, trades.
+    Pass team=PIT for one team, or game_id=... for both teams in a game (away first)."""
+    conn = connect()
+    if game_id:
+        r = conn.execute("SELECT away_team, home_team FROM nfl_games WHERE game_id=?", (game_id,)).fetchone()
+        if not r:
+            raise HTTPException(404, "Unknown game_id")
+        teams = list(r)
+    elif team:
+        teams = [team.upper()]
+    else:
+        raise HTTPException(400, "Pass team=XXX or game_id=...")
+    return {"game_id": game_id, "teams": [_news_for(conn, t, limit) for t in teams],
+            "note": NEWS_NOTE, "disclaimer": DISCLAIMER}
+
+
 @app.get("/report")
 def report():
     conn = connect()
@@ -503,6 +543,7 @@ def status():
     one = lambda q: conn.execute(q).fetchone()[0]
     return {"prices_updated": one("SELECT MAX(pulled_at) FROM kalshi_snapshots"),
             "predictions_updated": one("SELECT MAX(updated_at) FROM predictions"),
+            "news_updated": one("SELECT MAX(pulled_at) FROM team_news"),
             "season": one("SELECT MAX(season) FROM nfl_games"),
             "completed_games": one("SELECT COUNT(*) FROM nfl_games WHERE home_score IS NOT NULL AND season=(SELECT MAX(season) FROM nfl_games)"),
             "paper_trades_ready": bool(conn.execute("SELECT name FROM sqlite_master WHERE name='market_vs_outcome'").fetchone()),
