@@ -137,6 +137,7 @@
   td .tlogo { width:20px; height:20px; vertical-align:-5px; }
   .teambtn { appearance:none; font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; display:inline-flex; align-items:center; }
   .teambtn:focus-visible { outline:2px solid var(--mint); outline-offset:2px; border-radius:4px; }
+  .pcard, .tcard { --tc:var(--tcl,var(--surface-3)); } html:not([data-theme="light"]) .pcard, html:not([data-theme="light"]) .tcard { --tc:var(--tcd,var(--tcl,var(--surface-3))); }
   .tcard { border-radius:22px; background:var(--surface-2); border:1px solid var(--grid); padding:16px 18px; margin:6px 0 18px; border-top:6px solid var(--tc,var(--grid)); }
   .tcard .th { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
   .tcard .th img { width:64px; height:64px; object-fit:contain; }
@@ -158,6 +159,8 @@
   .pcard .pst div { background:var(--surface-1); border-radius:10px; padding:6px 6px 5px; text-align:center; }
   .pcard .pst span { display:block; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-secondary); }
   .pcard .pst b { font-family:var(--display); font-size:17px; }
+  .pcard .pst .pstat { grid-column:1/-1; background:none; padding:4px 0 0; text-align:left; font-size:12.5px; font-weight:700; }
+  .pcard .pst .pstat span { display:inline; font-size:11.5px; font-weight:400; letter-spacing:0; text-transform:none; }
   .pcard .pvs { margin-top:10px; font-size:12.5px; color:var(--text-secondary); border-top:1px solid var(--grid); padding-top:8px; }
   .pcard .pvs b { color:var(--text-primary); }
   .gfoot { font-size:12.5px; color:var(--text-secondary); border-top:1px solid var(--grid); padding:10px 0 8px; }
@@ -322,14 +325,18 @@
 const DEMO = new URLSearchParams(location.search).has("demo");
 const $ = s => document.querySelector(s);
 const TEAM_NAMES={ARI:"Arizona Cardinals",ATL:"Atlanta Falcons",BAL:"Baltimore Ravens",BUF:"Buffalo Bills",CAR:"Carolina Panthers",CHI:"Chicago Bears",CIN:"Cincinnati Bengals",CLE:"Cleveland Browns",DAL:"Dallas Cowboys",DEN:"Denver Broncos",DET:"Detroit Lions",GB:"Green Bay Packers",HOU:"Houston Texans",IND:"Indianapolis Colts",JAX:"Jacksonville Jaguars",KC:"Kansas City Chiefs",LA:"Los Angeles Rams",LAC:"Los Angeles Chargers",LV:"Las Vegas Raiders",MIA:"Miami Dolphins",MIN:"Minnesota Vikings",NE:"New England Patriots",NO:"New Orleans Saints",NYG:"New York Giants",NYJ:"New York Jets",PHI:"Philadelphia Eagles",PIT:"Pittsburgh Steelers",SEA:"Seattle Seahawks",SF:"San Francisco 49ers",TB:"Tampa Bay Buccaneers",TEN:"Tennessee Titans",WAS:"Washington Commanders"};
-/* Team logo links and primary colors, from nflverse's team table (load_teams: team_logo_espn, team_color). */
-const TEAM_META={ARI:["ari","#97233F"],ATL:["atl","#A71930"],BAL:["bal","#241773"],BUF:["buf","#00338D"],CAR:["car","#0085CA"],CHI:["chi","#0B162A"],
-  CIN:["cin","#FB4F14"],CLE:["cle","#FF3C00"],DAL:["dal","#002244"],DEN:["den","#002244"],DET:["det","#0076B6"],GB:["gb","#203731"],HOU:["hou","#03202F"],
-  IND:["ind","#002C5F"],JAX:["jax","#006778"],KC:["kc","#E31837"],LA:["lar","#003594"],LAR:["lar","#003594"],LAC:["lac","#007BC7"],LV:["lv","#000000"],
-  MIA:["mia","#008E97"],MIN:["min","#4F2683"],NE:["ne","#002244"],NO:["no","#D3BC8D"],NYG:["nyg","#0B2265"],NYJ:["nyj","#003F2D"],PHI:["phi","#004C54"],
-  PIT:["pit","#000000"],SEA:["sea","#002244"],SF:["sf","#AA0000"],TB:["tb","#A71930"],TEN:["ten","#4495D2"],WAS:["wsh","#5A1414"]};
+/* Team logo links and colors, copied from nflverse's team table (nflreadpy load_teams(): team_logo_espn slug, team_color, team_color2). */
+const TEAM_META={ARI:["ari","#97233F","#000000"],ATL:["atl","#A71930","#000000"],BAL:["bal","#241773","#9E7C0C"],BUF:["buf","#00338D","#C60C30"],CAR:["car","#0085CA","#000000"],CHI:["chi","#0B162A","#E64100"],
+  CIN:["cin","#FB4F14","#000000"],CLE:["cle","#FF3C00","#311D00"],DAL:["dal","#002244","#B0B7BC"],DEN:["den","#002244","#FB4F14"],DET:["det","#0076B6","#B0B7BC"],GB:["gb","#203731","#FFB612"],HOU:["hou","#03202F","#A71930"],
+  IND:["ind","#002C5F","#A5ACAF"],JAX:["jax","#006778","#000000"],KC:["kc","#E31837","#FFB612"],LA:["lar","#003594","#FFD100"],LAR:["lar","#003594","#FFD100"],LAC:["lac","#007BC7","#FFC20E"],LV:["lv","#000000","#A5ACAF"],
+  MIA:["mia","#008E97","#F58220"],MIN:["min","#4F2683","#FFC62F"],NE:["ne","#002244","#C60C30"],NO:["no","#D3BC8D","#000000"],NYG:["nyg","#0B2265","#A71930"],NYJ:["nyj","#003F2D","#000000"],PHI:["phi","#004C54","#A5ACAF"],
+  PIT:["pit","#000000","#FFB612"],SEA:["sea","#002244","#69BE28"],SF:["sf","#AA0000","#B3995D"],TB:["tb","#A71930","#322F2B"],TEN:["ten","#4495D2","#D50A0A"],WAS:["wsh","#5A1414","#FFB612"]};
 const logoUrl=c=>TEAM_META[c]?`https://a.espncdn.com/i/teamlogos/nfl/500/${TEAM_META[c][0]}.png`:"";
 const teamColor=c=>TEAM_META[c]?TEAM_META[c][1]:"";
+/* black and near-black team colors vanish on the dark theme, so the dark theme uses the team's second color for those teams */
+const lum=h=>{ const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4); return .2126*v[0]+.7152*v[1]+.0722*v[2]; };
+const darkBand=c=>{ const m=TEAM_META[c]; if(!m) return ""; return lum(m[1])>=.03?m[1]:(lum(m[2])>=.03?m[2]:"#5c6577"); };
+const bandStyle=c=>TEAM_META[c]?`--tcl:${teamColor(c)};--tcd:${darkBand(c)}`:"";
 /* decorative: the team name is always written next to it, so alt="" (screen readers skip it); a failed image just disappears */
 const logo=(c,cls="tlogo")=>TEAM_META[c]?`<img class="${cls}" src="${logoUrl(c)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:"";
 const T = c => TEAM_NAMES[c] ? `<abbr title="${TEAM_NAMES[c]}">${c}</abbr>` : (c ?? "");
@@ -538,21 +545,24 @@ function statTiles(pl){ const pg=pl.per_game||{}, t=(l,v)=>`<div><span>${l}</spa
   return t("Rec/g",f1(pg.receptions))+t("Rec yds/g",f1(pg.rec_yds))+t("Rec TD",pl.rec_td); }
 /* one card: headshot, team color band and logo, name, position; `tiles` is the stat row, `foot` an optional line under it */
 function playerCard({name,team,pos,headshot,sub,tiles,foot}){
-  return `<article class="pcard" style="--tc:${teamColor(team)||"var(--surface-3)"}" aria-label="${esc(name)}, ${esc(full(team))}">
+  return `<article class="pcard" style="${bandStyle(team)}" aria-label="${esc(name)}, ${esc(full(team))}">
     ${logo(team,"plogo")}<div class="ptop">${avatar(headshot,name)}</div>
     <div class="pn">${esc(name)}</div><div class="pp">${esc(POS_NAMES[pos]||pos||"")}${pos?" · ":""}${esc(full(team))}${sub?" · "+sub:""}</div>
     <div class="pst">${tiles}</div>${foot?`<div class="pvs">${foot}</div>`:""}</article>`;
 }
 const playerCards=list=>list.length?`<div class="pgrid">${list.map(pl=>playerCard({name:pl.player,team:pl.team,pos:pl.position,headshot:pl.headshot_url,sub:`${pl.games} games`,tiles:statTiles(pl)})).join("")}</div>`
   :`<div class="empty">No player stats saved yet. Run <code>python -m nfl_market.collect.stats_pull</code> to add them.</div>`;
-function matchupCard(x){
-  const t=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
-  return playerCard({name:x.player,team:x.offense,pos:x.player_position,headshot:x.player_headshot,sub:`${x.player_games} games`,
-    tiles:t("Season avg",f1(x.player_per_game))+t("Def. rank",`${x.defense_rank}<small style="font-size:11px;color:var(--text-secondary)">/32</small>`)+t("Naive proj.",f1(x.naive_projection)),
-    foot:`<b>${esc(x.stat)}</b> vs ${TL(x.defense)} · ${esc(x.date)} ${x.kickoff_et?to12(x.kickoff_et)+" ET":""}<br>That defense allows ${f1(x.allowed_per_game)}/game (league avg ${f1(x.league_avg_allowed)}).`});
+/* one card per player: a player who shows up for two stats (say WR receptions and WR receiving yards) gets both on the same card */
+function matchupCard(rows){
+  const x=rows[0], t=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
+  const tiles=rows.map(r=>`<div class="pstat">${esc(r.stat)} <span>· allows ${f1(r.allowed_per_game)}/g, league ${f1(r.league_avg_allowed)}</span></div>`+
+    t("Season avg",f1(r.player_per_game))+t("Def. rank",`${r.defense_rank}<small style="font-size:11px;color:var(--text-secondary)">/32</small>`)+t("Naive proj.",f1(r.naive_projection))).join("");
+  return playerCard({name:x.player,team:x.offense,pos:x.player_position,headshot:x.player_headshot,sub:`${x.player_games} games`,tiles,
+    foot:`vs ${TL(x.defense)} · ${esc(x.date)} ${x.kickoff_et?to12(x.kickoff_et)+" ET":""}`});
 }
+const groupByPlayer=list=>{ const g=new Map(); list.forEach(x=>{ const k=x.offense+"|"+x.player; if(!g.has(k)) g.set(k,[]); g.get(k).push(x); }); return [...g.values()]; };
 function matchupsView(m, d, stat){
-  const cards = m.mismatches.length ? `<div class="pgrid">${m.mismatches.map(matchupCard).join("")}</div>` : "";
+  const cards = m.mismatches.length ? `<div class="pgrid">${groupByPlayer(m.mismatches).map(matchupCard).join("")}</div>` : "";
   const watch = m.mismatches.length ? `<div class="tscroll" tabindex="0" role="region" aria-label="Matchup watchlist table, scrolls sideways"><table><thead><tr><th>Defense</th><th>Faces</th><th class="num" title="1 = allows the least, 32 = allows the most to this position">Def. rank</th><th class="num" title="What this defense gives up per game to the whole position">Allows / game</th><th class="num" title="Typical amount allowed by all 32 defenses">League avg</th><th class="num" title="The player's season average per game">Player avg</th><th class="num" title="Player average x (defense allows / league average). A rough back-of-envelope number, not a forecast">Naive projection</th></tr></thead><tbody>
     ${m.mismatches.map(x=>`<tr><td class="match">${TL(x.defense)}<div class="when">${x.stat}</div></td>
       <td>${esc(x.player)}<div class="when">${TL(x.offense)} · ${x.date} ${x.kickoff_et||""} ET</div></td>
@@ -580,7 +590,7 @@ function teamsView(d){
     box.innerHTML=`<div class="empty loading">Loading ${esc(full(code))}…</div>`; store.set("team_card",code);
     let pl=null; try{ pl=await api("/players?team="+encodeURIComponent(code)+"&limit=8"); }catch(e){}
     const st=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
-    box.innerHTML=`<section class="tcard" style="--tc:${teamColor(code)}" aria-label="${esc(full(code))} team card">
+    box.innerHTML=`<section class="tcard" style="${bandStyle(code)}" aria-label="${esc(full(code))} team card">
       <div class="th">${logo(code,"")}<div><h3>${esc(full(code))}</h3><div class="when">${t.record} · ${d.season} season</div></div>
         <button type="button" class="xbtn" id="tc-close" aria-label="Close team card">✕</button></div>
       <div class="tstats">${st("Pts/g",f1(t.ppg))}${st("Allowed/g",f1(t.papg))}${st("Off rank",t.off_epa_rank+"/32")}${st("Def rank",t.def_epa_rank+"/32")}${st("Pass yds/g",f1(t.pass_ypg))}${st("Rush yds/g",f1(t.rush_ypg))}</div>

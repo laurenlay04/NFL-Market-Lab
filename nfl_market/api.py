@@ -307,6 +307,7 @@ PLAYER_KEYS = ["player_id", "player", "team", "position", "headshot_url", "games
 @app.get("/players")
 def players(team: str | None = None, position: str | None = None, limit: int = 12):
     """Player cards: season totals and per-game averages for skill-position players (nflverse data).
+    Totals are per team: a player who changed teams has one card for each team.
     Sorted by total yards per game, so a team's main contributors come first. Descriptive only."""
     conn = connect(); season = current_season(conn)
     q, args = "SELECT " + ", ".join(PLAYER_KEYS) + " FROM player_cards WHERE season=?", [season]
@@ -314,7 +315,7 @@ def players(team: str | None = None, position: str | None = None, limit: int = 1
         q += " AND team=?"; args.append(team.upper())
     if position:
         q += " AND position=?"; args.append(position.upper())
-    q += " AND games > 0 ORDER BY (pass_yds + rush_yds + rec_yds) * 1.0 / games DESC LIMIT ?"
+    q += " AND games > 0 ORDER BY (pass_yds + rush_yds + rec_yds) * 1.0 / games DESC, player, team LIMIT ?"
     args.append(max(1, min(limit, 60)))
     out = []
     for r in conn.execute(q, args).fetchall():

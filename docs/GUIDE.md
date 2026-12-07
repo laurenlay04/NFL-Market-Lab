@@ -79,7 +79,7 @@ Two tables built from real player and team stats: a watchlist of soft defenses f
 
 **How to read it**
 
-1. Watchlist: each player card is a productive player whose team faces a defense that allows a lot to his position. The card shows his season average, that defense's rank, and the naive projection. "Show as a table" lists the same rows in a table.
+1. Watchlist: each player card is a productive player whose team faces a defense that allows a lot to his position. The card shows his season average, that defense's rank, and the naive projection; a player listed for two stats shows both on one card. "Show as a table" lists the same rows in a table.
 2. "Def. rank" counts from 1 (allows the least) to 32 (allows the most). "Allows / game" is what that defense gives up to the whole position per game; "League avg" is the typical amount.
 3. "Player avg" is that player's season average. "Naive projection" is the player's average scaled by how soft the defense is: player average x (allows / league average).
 4. Defense vs position: pick a stat from the menu to rank all 32 defenses. Rank 32 is the softest. "Next opponent" shows who they play this week.
@@ -102,7 +102,7 @@ One row per team with record and key stats. Click any column heading to sort.
 2. EPA/play (expected points added) measures how much each play helps or hurts the offense. Offense: higher is better. Defense: lower (more negative) is better.
 3. Off rank and Def rank: 1 is best of 32.
 4. Pass/Rush yds are per game, for and against.
-5. Select a team name to open its team card: logo, key numbers, and player cards for its top players (ordered by total yards per game). Close it with the ✕.
+5. Select a team name to open its team card: logo, key numbers, and player cards for its top players (ordered by total yards per game). A player who changed teams only counts his games for this team. Close it with the ✕.
 
 **Example.** Sort by Off rank to see the best offenses first. A team with a good Off rank and a good Def rank is strong on both sides of the ball.
 

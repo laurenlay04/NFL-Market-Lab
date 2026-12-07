@@ -58,11 +58,11 @@ CREATE TABLE IF NOT EXISTS player_form (
     PRIMARY KEY (season, team, player, stat_key)
 );
 
-CREATE TABLE IF NOT EXISTS player_cards (     -- one row per player per season, for the site's player cards
+CREATE TABLE IF NOT EXISTS player_cards (     -- one row per player per team per season (a traded player has one row per team)
     season INTEGER, player_id TEXT, player TEXT, team TEXT, position TEXT, headshot_url TEXT,
     games INTEGER, pass_yds REAL, pass_td INTEGER, interceptions INTEGER,
     rush_yds REAL, rush_td INTEGER, receptions INTEGER, targets INTEGER, rec_yds REAL, rec_td INTEGER,
-    PRIMARY KEY (season, player_id)
+    PRIMARY KEY (season, player_id, team)
 );
 
 CREATE TABLE IF NOT EXISTS report_card (key TEXT PRIMARY KEY, json TEXT NOT NULL);

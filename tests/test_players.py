@@ -34,17 +34,33 @@ def client(tmp_path, monkeypatch):
     return TestClient(api.app), conn
 
 
-def test_cards_keep_skill_players_and_latest_team(client):
+def test_cards_keep_skill_players_and_split_traded_players_by_team(client):
     _, conn = client
-    rows = dict(conn.execute("SELECT player_id, team FROM player_cards").fetchall())
-    assert rows == {"qb1": "KC", "wr1": "KC"}                  # kicker skipped; traded WR shows his newest team
+    rows = sorted(conn.execute("SELECT player_id, team, games, rec_yds, rec_td FROM player_cards").fetchall())
+    assert rows == [("qb1", "KC", 4, 0.0, 0),                  # kicker skipped
+                    ("wr1", "BUF", 3, 180.0, 1), ("wr1", "KC", 1, 60.0, 0)]   # traded WR: each team only sees its own games
+
+
+def test_old_single_key_table_is_rebuilt(tmp_path):
+    import sqlite3
+    path = str(tmp_path / "old.db")
+    old = sqlite3.connect(path)
+    old.execute("CREATE TABLE player_cards (season INTEGER, player_id TEXT, player TEXT, team TEXT, position TEXT, headshot_url TEXT,"
+                " games INTEGER, pass_yds REAL, pass_td INTEGER, interceptions INTEGER, rush_yds REAL, rush_td INTEGER,"
+                " receptions INTEGER, targets INTEGER, rec_yds REAL, rec_td INTEGER, PRIMARY KEY (season, player_id))")
+    old.commit(); old.close()
+    conn = connect(path)
+    save_player_cards(conn, 2026, _weekly())
+    assert conn.execute("SELECT COUNT(*) FROM player_cards WHERE player_id='wr1'").fetchone()[0] == 2
 
 
 def test_players_endpoint_per_game_and_filters(client):
     c, _ = client
     d = c.get("/players?team=kc").json()
     assert d["team"] == "KC" and [p["player"] for p in d["players"]] == ["Pat Passer", "Will Wideout"]
+    assert d["players"][1]["games"] == 1 and d["players"][1]["rec_yds"] == 60.0   # only his KC game
     qb = d["players"][0]
     assert qb["games"] == 4 and qb["pass_td"] == 8 and qb["per_game"]["pass_yds"] == 250.0
     assert qb["headshot_url"] == "https://example.com/qb1.png"
-    assert [p["player"] for p in c.get("/players?position=WR").json()["players"]] == ["Will Wideout"]
+    wr = c.get("/players?position=WR").json()["players"]          # league-wide: one card per team he played for
+    assert [(p["player"], p["team"]) for p in wr] == [("Will Wideout", "BUF"), ("Will Wideout", "KC")]

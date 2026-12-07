@@ -52,16 +52,26 @@ def pull_defense_and_players(conn, season):
 CARD_POSITIONS = ("QB", "RB", "WR", "TE", "FB")
 
 
+def _upgrade_player_cards(conn):
+    """An early version keyed player_cards by player only (one row per player). Rebuild it keyed by player and team."""
+    pk = [r[1] for r in conn.execute("PRAGMA table_info(player_cards)").fetchall() if r[5]]
+    if pk and "team" not in pk:
+        from nfl_market.db import SCHEMA
+        conn.execute("DROP TABLE player_cards")
+        conn.executescript(SCHEMA)
+
+
 def save_player_cards(conn, season, p):
     """Season totals and headshot link for each skill-position player (nflverse data), for the site's player cards.
-    A player who changed teams is listed with the team of his most recent game."""
+    Totals are kept per team, so a player who changed teams gets one card per team, each with only that team's games."""
+    _upgrade_player_cards(conn)
     sub = p[p.position.isin(CARD_POSITIONS)].sort_values("week")
     cols = {"passing_yards": "pass_yds", "passing_tds": "pass_td", "passing_interceptions": "interceptions",
             "rushing_yards": "rush_yds", "rushing_tds": "rush_td", "receptions": "receptions",
             "targets": "targets", "receiving_yards": "rec_yds", "receiving_tds": "rec_td"}
     have = [c for c in cols if c in sub.columns]
-    agg = sub.groupby("player_id").agg(
-        player=("player_display_name", "last"), team=("team", "last"), position=("position", "last"),
+    agg = sub.groupby(["player_id", "team"]).agg(
+        player=("player_display_name", "last"), position=("position", "last"),
         headshot_url=("headshot_url", "last"), games=("week", "nunique"),
         **{cols[c]: (c, "sum") for c in have}).reset_index()
     for c in cols.values():
