@@ -490,6 +490,13 @@ def ledger_view():
     return {"disclaimer": DISCLAIMER, **summary(connect())}
 
 
+@app.get("/bets")
+def bets_view():
+    """Bets actually placed (data/bets.csv + data/bet_legs.csv): totals, ROI, per-leg hit rates. Read-only."""
+    from nfl_market.bets import summary
+    return {"disclaimer": DISCLAIMER, **summary()}
+
+
 @app.get("/guide")
 def guide():
     import json

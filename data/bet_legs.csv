@@ -1,0 +1,6 @@
+bet_id,leg,player,team,stat,line,side,result
+2026-001,1,George Pickens,DAL,receptions,5,yes,miss
+2026-001,2,Zach Charbonnet,SEA,receptions,2,yes,hit
+2026-001,3,Javonte Williams,DAL,receiving_yards,10,yes,hit
+2026-001,4,Cooper Kupp,SEA,receiving_yards,25,yes,miss
+2026-001,5,Javonte Williams,DAL,rushing_yards,60,no,hit

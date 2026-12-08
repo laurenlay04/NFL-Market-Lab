@@ -1,0 +1,2 @@
+bet_id,platform,platform_ref,kind,sport,game_id,game_date,matchup,stake,max_payout,payout,result,notes
+2026-001,Kalshi,4C6BE345748,combo,NFL,2026_13_DAL_SEA,2026-12-07,DAL Cowboys vs SEA Seahawks,2.00,31.79,0.00,lost,5-market player-prop combo; 3 of 5 legs hit

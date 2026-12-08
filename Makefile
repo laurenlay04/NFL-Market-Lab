@@ -1,10 +1,11 @@
-.PHONY: help data serve lab test guide ledger research parlay live wp
+.PHONY: help data serve lab test guide ledger research parlay live wp bets
 help:
 	@echo "make data    pull games + Kalshi prices, rebuild dataset and predictions"
 	@echo "make serve   start the website at http://127.0.0.1:8000"
 	@echo "make lab     run the hypothesis lab (appends to experiments/LOG.md)"
 	@echo "make test    run the tests"
 	@echo "make ledger  record forecasts for upcoming games before kickoff"
+	@echo "make bets    summarize the real bets in data/bets.csv (ROI, leg hit rates)"
 	@echo "make research  run the hypothesis lab and the Vegas calibration test"
 	@echo "make guide   regenerate docs/GUIDE.md from guide.json"
 	@echo "make parlay  validate the parlay simulator and re-measure prop correlations"
@@ -50,3 +51,6 @@ wp:
 
 live:
 	python -m nfl_market.live.logger
+
+bets:
+	python -m nfl_market.bets
