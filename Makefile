@@ -1,5 +1,7 @@
-.PHONY: help data serve lab test guide ledger research parlay live wp bets
+.PHONY: help start refresh data serve lab test guide ledger research parlay live wp bets
 help:
+	@echo "make start   start the website (same as double-clicking start.command); data updates by itself"
+	@echo "make refresh re-pull everything once by hand (the website does this automatically)"
 	@echo "make data    pull games + Kalshi prices, rebuild dataset and predictions"
 	@echo "make news    pull today's news links for teams playing this week"
 	@echo "make serve   start the website at http://127.0.0.1:8000"
@@ -20,6 +22,12 @@ data:
 	python -m nfl_market.build_dataset
 	python -m nfl_market.predict
 	-python -m nfl_market.collect.news_pull
+
+start:
+	./start.command
+
+refresh:
+	python -m nfl_market.refresh --force
 
 serve:
 	python -m uvicorn nfl_market.api:app --reload

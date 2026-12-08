@@ -43,7 +43,9 @@ def injury_features(sched, inj):
     return pd.DataFrame.from_dict(rows, orient="index").rename_axis("game_id").reset_index()
 
 
-def main(start, end):
+def main(start, end, save_from=None):
+    """Pull seasons start..end. save_from: only write seasons >= this one (earlier seasons are still loaded so the
+    "usual starting QB" history is right, but their stored rows are left untouched). Returns the number of rows saved."""
     years = list(range(start, end + 1))
     sched = nfl.load_schedules(years).to_pandas()
     inj_all = nfl.load_injuries(years).to_pandas()
@@ -54,6 +56,8 @@ def main(start, end):
     keep = [c for c in COLS if c in df.columns] + \
            ["home_qb_out", "away_qb_out", "home_out_n", "away_out_n", "inj_known"]
     df = df[keep]
+    if save_from is not None:
+        df = df[df.season >= save_from]
     conn = connect()
     conn.executemany(
         f"INSERT OR REPLACE INTO nfl_games ({','.join(keep)}) VALUES ({','.join('?'*len(keep))})",
@@ -62,6 +66,7 @@ def main(start, end):
     print(f"Saved {len(df)} games ({start}-{end}); "
           f"{int(df.inj_known.sum())} with injury reports, "
           f"{int(((df.home_qb_out == 1) | (df.away_qb_out == 1)).sum())} with a starting QB out")
+    return len(df)
 
 
 if __name__ == "__main__":

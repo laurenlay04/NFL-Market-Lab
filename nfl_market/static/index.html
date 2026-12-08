@@ -1209,30 +1209,50 @@ function wireGuide(){
   const q=$("#glq"); if(q) q.addEventListener("input",()=>{ const s=q.value.toLowerCase();
     document.querySelectorAll("#gl .gi").forEach(i=>{ i.style.display=i.textContent.toLowerCase().includes(s)?"":"none"; }); });
 }
-const HINTS={"/parlay":"The parlay lab needs an upcoming game with a spread and total. Run <code>python -m nfl_market.collect.nfl_pull 2018 2026</code>, then refresh.",
+const AUTO_HINT="The site is pulling this data by itself right now (the first pull can take a few minutes). This page fills in on its own when it is done.";
+const HINTS={"/parlay":"The parlay lab needs an upcoming game with a spread and total. "+AUTO_HINT,
   "/backtest":"No backtest yet. Run <code>make research</code> (it runs the model comparison and then the backtest), then refresh.",
   "/live":"No live games logged yet. During a game run <code>python -m nfl_market.live.logger</code>, then refresh.",
-  "/ledger":"The ledger is empty. Run <code>python -m nfl_market.ledger log</code> before the next kickoff, then refresh.",
-  "/report":"The report card has not been calculated yet. In a second terminal window run <code>python -m nfl_market.collect.stats_pull</code>, then refresh.",
-  "/stats":"Team and defense stats have not been calculated yet. Run <code>python -m nfl_market.collect.stats_pull</code> in a second terminal window, then refresh.",
-  "/mismatches":"Matchup data has not been calculated yet. Run <code>python -m nfl_market.collect.stats_pull</code> in a second terminal window, then refresh.",
-  "/slip":"No live Kalshi prices are saved yet. Run <code>python -m nfl_market.collect.kalshi_pull --series KXNFLGAME</code>, refresh, or type your own price in the boxes.",
-  "/picks":"Predictions are missing. Run <code>python -m nfl_market.predict</code>, then refresh.",
-  "/games":"Game data is missing. Run <code>python -m nfl_market.collect.nfl_pull 2018 2026</code> then <code>python -m nfl_market.predict</code>, then refresh.",
-  "/record":"Paper-trade data is missing. Run <code>python -m nfl_market.build_dataset</code> then <code>python -m nfl_market.predict</code>, then refresh."};
+  "/ledger":"The ledger is empty. It fills from the hourly GitHub job (or run <code>python -m nfl_market.ledger log</code> before the next kickoff).",
+  "/report":"The report card has not been calculated yet. "+AUTO_HINT,
+  "/stats":"Team and defense stats have not been calculated yet. "+AUTO_HINT,
+  "/mismatches":"Matchup data has not been calculated yet. "+AUTO_HINT,
+  "/slip":"No live Kalshi prices are saved yet. "+AUTO_HINT+" Or type your own price in the boxes.",
+  "/picks":"Predictions are missing. "+AUTO_HINT,
+  "/games":"Game data is missing. "+AUTO_HINT,
+  "/record":"Paper-trade data is missing. "+AUTO_HINT};
 function friendlyError(e){
   const k=Object.keys(HINTS).find(p=>e.message.includes(p));
-  return `<div class="err"><b>Nothing to show yet.</b><br>${k?HINTS[k]:"Is the server running? Start it with <code>python -m uvicorn nfl_market.api:app --reload</code>."}
+  return `<div class="err"><b>Nothing to show yet.</b><br>${k?HINTS[k]:"Is the site running? Double-click <code>start.command</code> in the project folder (or run <code>make start</code>)."}
     <details><summary class="when">Technical detail</summary><span class="when">${e.message}. The Guide tab explains the update routine. Or <a href="?demo">open the demo</a> to preview with fake data.</span></details></div>`;
 }
 function ago(iso){ if(!iso) return null; const t=Date.parse(iso.length<=19?iso+"Z":iso); if(isNaN(t)) return null; const m=Math.round((Date.now()-t)/60000);
   return m<2?"just now":m<90?m+" min ago":m<2880?Math.round(m/60)+" hours ago":Math.round(m/1440)+" days ago"; }
+// Status line + automatic refresh: the server re-pulls stale data in the background whenever the page loads
+// (GET /status asks it to). While it works we check every few seconds; when it saves new data we re-draw the current tab.
+const AUTO={version:null,timer:null,pending:false};
+const LIVE_EDIT=new Set(["slip","parlay"]);           // tabs with your own typing: offer a click instead of re-drawing
+async function refreshNow(){ try{ await fetch("/refresh",{method:"POST"}); }catch(e){} loadStatus(); }
+function applyNewData(){ AUTO.pending=false; const v=store.get("last_view")||"overview"; render(v); }
 async function loadStatus(){
   const el=$("#status"); if(DEMO){ el.innerHTML='<span class="st">Demo mode: made-up data.</span>'; setHdr(); return; }
+  clearTimeout(AUTO.timer); let wait=60e3;
   try{ const s=await (await fetch("/status")).json(); const p=ago(s.prices_updated), m=ago(s.predictions_updated);
+    const a=s.auto_refresh||{}, jobs=a.jobs||{};
     const stale = !s.prices_updated || (Date.now()-Date.parse(s.prices_updated.length<=19?s.prices_updated+"Z":s.prices_updated))>12*3600e3;
-    el.innerHTML=`<span class="st">Prices: <b>${p||"never"}</b>${stale?" ⚠":""}</span><span class="st st-pred">Predictions: <b>${m||"never"}</b></span><span class="st">Paper only · not betting advice</span>`; el.title=stale?"Prices may be out of date. Run: python -m nfl_market.collect.kalshi_pull --series KXNFLGAME":""; }catch(e){ el.innerHTML='<span class="st">Paper only · not betting advice</span>'; }
-  setHdr();
+    const errs=Object.values(jobs).filter(j=>j.last_error).map(j=>j.label+": "+j.last_error);
+    if(AUTO.version!==null && a.version!==AUTO.version){ const v=store.get("last_view")||"overview"; if(LIVE_EDIT.has(v)) AUTO.pending=true; else applyNewData(); }
+    AUTO.version=a.version;
+    let upd="";
+    if(a.running){ wait=4e3; upd=`<span class="st">Updating ${(jobs[a.current]?.label||"data").toLowerCase()}…</span>`; }
+    else if(AUTO.pending) upd=`<span class="st"><a href="#" id="st-apply">New data: show it</a></span>`;
+    else if(a.enabled) upd=`<span class="st"><a href="#" id="st-now" title="Re-pull everything now">Update now</a></span>`;
+    el.innerHTML=`<span class="st">Prices: <b>${p||"never"}</b>${stale||errs.length?" ⚠":""}</span><span class="st st-pred">Predictions: <b>${m||"never"}</b></span>${upd}<span class="st">Paper only · not betting advice</span>`;
+    el.title=errs.length?"Last update problems (old data is kept):\n"+errs.join("\n"):(a.enabled?"Updates automatically while the site is running.":stale?"Prices may be out of date. Automatic updates are off (NFL_AUTO_REFRESH=0).":"");
+    const ap=$("#st-apply"); if(ap) ap.addEventListener("click",e=>{ e.preventDefault(); applyNewData(); loadStatus(); });
+    const nw=$("#st-now"); if(nw) nw.addEventListener("click",e=>{ e.preventDefault(); refreshNow(); });
+  }catch(e){ el.innerHTML='<span class="st">Paper only · not betting advice</span>'; }
+  setHdr(); AUTO.timer=setTimeout(loadStatus,wait);
 }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-preview]"); if(!b) return;
   PV.game=b.dataset.preview; store.set("preview_game",PV.game); go("preview"); });

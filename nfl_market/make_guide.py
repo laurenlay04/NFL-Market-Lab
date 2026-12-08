@@ -14,8 +14,8 @@ for key, p in g["pages"].items():
     out += [f"- {s}" for s in p["watch_out"]]
 out.append("\n## Glossary\n")
 out += [f"- **{x['term']}**: {x['plain']}" for x in g["glossary"]]
-out.append("\n## Weekly routine\n\nRun these in the project folder with the virtual environment active:\n")
+out.append("\n## Weekly routine\n\nThe site keeps its own data fresh while it is running; there is nothing to run by hand for prices, games, predictions, stats or news.\n")
 out += [f"- {r['when']}: `{r['cmd']}`. {r['why']}" for r in g["routine"]]
-out.append("\nStart the site with `python -m uvicorn nfl_market.api:app --reload` and open http://127.0.0.1:8000.\n")
+out.append("\nStart the site by double-clicking `start.command` in the project folder (or `make start`); it opens http://127.0.0.1:8000.\n")
 (DOCS / "GUIDE.md").write_text("\n".join(out))
 print("wrote GUIDE.md")

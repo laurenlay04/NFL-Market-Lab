@@ -2,6 +2,7 @@
 
 Run:  uvicorn nfl_market.api:app --reload        then open http://127.0.0.1:8000/docs
 """
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
@@ -12,9 +13,18 @@ from nfl_market.build_dataset import parse, mid
 from nfl_market.db import connect
 from nfl_market.paths import GUIDE_JSON, STATIC
 from nfl_market.markets import latest_market_probs
+from nfl_market.refresh import refresher
 from nfl_market.slip import price_parlay, price_single
 
-app = FastAPI(title="NFL Market Lab API")
+
+@asynccontextmanager
+async def lifespan(_app):
+    refresher.start()          # keeps prices, games, predictions, stats and news fresh in the background (see refresh.py)
+    yield
+    refresher.stop()
+
+
+app = FastAPI(title="NFL Market Lab API", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
 
 EDGE_THRESHOLD = 0.05      # paper-trade only when model and market differ by >= 5 points
@@ -630,13 +640,28 @@ def guide():
 
 @app.get("/status")
 def status():
-    """When was each dataset last refreshed? The page shows this so stale data is obvious."""
+    """When was each dataset last refreshed? The page shows this so stale data is obvious.
+    Opening the page calls this, which also asks the background refresher to re-pull anything out of date (never waits)."""
+    refresher.kick()
     conn = connect()
     one = lambda q: conn.execute(q).fetchone()[0]
-    return {"prices_updated": one("SELECT MAX(pulled_at) FROM kalshi_snapshots"),
+    auto = refresher.status()
+    checked = auto["jobs"]["prices"]["last_ok"]          # unchanged prices aren't re-saved, so "checked" can be newer
+    saved = one("SELECT MAX(pulled_at) FROM kalshi_snapshots")
+    return {"prices_updated": max(x for x in (checked, saved, "") if x is not None) or None,
             "predictions_updated": one("SELECT MAX(updated_at) FROM predictions"),
             "news_updated": one("SELECT MAX(pulled_at) FROM team_news"),
             "season": one("SELECT MAX(season) FROM nfl_games"),
             "completed_games": one("SELECT COUNT(*) FROM nfl_games WHERE home_score IS NOT NULL AND season=(SELECT MAX(season) FROM nfl_games)"),
             "paper_trades_ready": bool(conn.execute("SELECT name FROM sqlite_master WHERE name='market_vs_outcome'").fetchone()),
-            "stats_ready": bool(conn.execute("SELECT 1 FROM report_card LIMIT 1").fetchone())}
+            "stats_ready": bool(conn.execute("SELECT 1 FROM report_card LIMIT 1").fetchone()),
+            "games_updated": auto["jobs"]["games"]["last_ok"],
+            "stats_updated": auto["jobs"]["stats"]["last_ok"],
+            "auto_refresh": auto}
+
+
+@app.post("/refresh")
+def refresh_now(force: bool = True):
+    """Re-pull everything now in the background (force=false: only what is out of date). Returns at once."""
+    refresher.kick(force=force)
+    return {"started": True, "auto_refresh": refresher.status()}

@@ -313,14 +313,11 @@ A win-probability model that updates every play, logged next to Kalshi's price w
 
 ## Weekly routine
 
-Run these in the project folder with the virtual environment active:
+The site keeps its own data fresh while it is running; there is nothing to run by hand for prices, games, predictions, stats or news.
 
-- Once a day (more often on game days): `python -m nfl_market.collect.kalshi_pull --series KXNFLGAME`. Saves the latest Kalshi prices.
-- After games finish: `python -m nfl_market.collect.nfl_pull 2018 2026`. Updates scores, injury reports and schedules.
-- After games finish: `python -m nfl_market.collect.kalshi_backfill`. Fetches price history for finished games.
-- After the two steps above: `python -m nfl_market.build_dataset`. Joins pre-kickoff prices to results.
-- After that: `python -m nfl_market.predict`. Refreshes the model's predictions.
-- Once a week: `python -m nfl_market.collect.stats_pull`. Refreshes team stats, matchups and the report card.
+- Whenever you want to use the site: `double-click start.command (or: make start)`. Starts the site and opens it in your browser. While it runs, it keeps Kalshi prices (every 5 minutes), scores, injuries and schedules (every 10 minutes during games, else hourly), model predictions (whenever games change), settled markets and paper trades (hourly), team stats and player cards (every 6 hours) and team news (every 3 hours) up to date by itself. Opening or refreshing the page starts an update of anything out of date; the page fills in the new numbers on its own.
+- Only if you want everything re-pulled right now: `click "Update now" at the bottom of the menu (or: make refresh)`. Re-pulls every source at once instead of waiting for its schedule.
 - Before each kickoff day: `python -m nfl_market.ledger log`. Locks in the model's forecast and the Kalshi price before the game. The scheduled GitHub job does this for you.
+- During a game (optional): `python -m nfl_market.live.logger`. Logs the in-game model beside Kalshi every 5 seconds for the In-game model page.
 
-Start the site with `python -m uvicorn nfl_market.api:app --reload` and open http://127.0.0.1:8000.
+Start the site by double-clicking `start.command` in the project folder (or `make start`); it opens http://127.0.0.1:8000.

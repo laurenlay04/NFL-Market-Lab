@@ -101,6 +101,14 @@ CREATE TABLE IF NOT EXISTS team_news (        -- daily news links per team (coll
     PRIMARY KEY (team, url)
 );
 
+CREATE TABLE IF NOT EXISTS refresh_log (      -- one row per automatic refresh job (nfl_market/refresh.py)
+    job TEXT PRIMARY KEY,
+    last_ok TEXT,                     -- UTC ISO time the job last finished without an error
+    last_try TEXT,                    -- UTC ISO time the job last started
+    last_error TEXT,                  -- short message if the last try failed, else NULL
+    seconds REAL                      -- how long the last try took
+);
+
 CREATE TABLE IF NOT EXISTS nfl_games (
     game_id TEXT PRIMARY KEY,
     season INTEGER, week INTEGER, game_type TEXT, gameday TEXT,
@@ -116,7 +124,7 @@ CREATE TABLE IF NOT EXISTS nfl_games (
 """
 
 def connect(path: str = DB_PATH) -> sqlite3.Connection:
-    conn = sqlite3.connect(path)
+    conn = sqlite3.connect(path, timeout=30)    # the site's background refresher may be writing; wait instead of failing
     conn.executescript(SCHEMA)
     # migration: older databases were created before the gametime column existed
     cols = [r[1] for r in conn.execute("PRAGMA table_info(nfl_games)")]

@@ -49,16 +49,32 @@ def find_series(keyword):
             print(s.get("ticker"), "|", s.get("title"))
 
 
-def pull_series(series_ticker):
+def pull_series(series_ticker, status=None, skip_unchanged=False):
+    """Snapshot every market in a series. status='open' asks Kalshi for open markets only (small and quick).
+    skip_unchanged=True skips a market whose status and prices match its last saved snapshot, so frequent automatic
+    pulls don't fill the database with copies. Returns the number of snapshots saved."""
     conn = connect()
+    last = {}
+    if skip_unchanged:
+        last = {r[0]: tuple(r[1:]) for r in conn.execute(
+            """SELECT s.ticker, s.status, s.yes_bid, s.yes_ask, s.last_price FROM kalshi_snapshots s
+               JOIN (SELECT ticker, MAX(pulled_at) m FROM kalshi_snapshots GROUP BY ticker) x
+                 ON s.ticker = x.ticker AND s.pulled_at = x.m
+               WHERE s.ticker LIKE ?""", (f"{series_ticker}%",))}
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     cursor, n = None, 0
     while True:
         params = dict(series_ticker=series_ticker, limit=200)
+        if status:
+            params["status"] = status
         if cursor:
             params["cursor"] = cursor
         data = get("/markets", **params)
         for m in data.get("markets", []):
+            bid, ask = to_prob(pick(m, "yes_bid", "yes_bid_dollars")), to_prob(pick(m, "yes_ask", "yes_ask_dollars"))
+            lp = to_prob(pick(m, "last_price", "last_price_dollars"))
+            if skip_unchanged and last.get(m.get("ticker")) == (m.get("status"), bid, ask, lp):
+                continue
             conn.execute(
                 """INSERT INTO kalshi_snapshots
                    (pulled_at,ticker,event_ticker,title,status,close_time,
@@ -66,9 +82,7 @@ def pull_series(series_ticker):
                    VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
                 (now, m.get("ticker"), m.get("event_ticker"), m.get("title"),
                  m.get("status"), m.get("close_time"),
-                 to_prob(pick(m, "yes_bid", "yes_bid_dollars")),
-                 to_prob(pick(m, "yes_ask", "yes_ask_dollars")),
-                 to_prob(pick(m, "last_price", "last_price_dollars")),
+                 bid, ask, lp,
                  pick(m, "volume", "volume_fp"), json.dumps(m)))
             n += 1
         cursor = data.get("cursor")
@@ -76,6 +90,7 @@ def pull_series(series_ticker):
             break
     conn.commit()
     print(f"Saved {n} market snapshots for {series_ticker} at {now}")
+    return n
 
 
 if __name__ == "__main__":

@@ -4,6 +4,8 @@ __pycache__/
 .pytest_cache/
 nfl_market.db
 *.db
+*.db-wal
+*.db-shm
 .DS_Store
 actuals.csv
 actuals_template.csv
