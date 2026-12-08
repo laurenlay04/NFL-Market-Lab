@@ -183,13 +183,28 @@ Run the Kalshi pull on a schedule (cron or GitHub Actions) to build price histor
 Run anything with `python -m nfl_market.<module>`, or use the shortcuts in the `Makefile` (`make help`).
 
 ## Dashboard (website)
-    python -m nfl_market.collect.nfl_pull 2018 2026
-    python -m nfl_market.collect.kalshi_pull --series KXNFLGAME
-    python -m nfl_market.collect.kalshi_backfill
-    python -m nfl_market.build_dataset
-    python -m nfl_market.predict
-    uvicorn nfl_market.api:app --reload
-Open http://127.0.0.1:8000 (add `?demo` to preview with fake data).
+**Mac: double-click `start.command`** in the project folder (or run `make start`). The first time it sets up Python
+packages in `.venv`; then it starts the site and opens http://127.0.0.1:8000. Keep the window open; close it to stop.
+
+You never need to run the pull commands by hand. While the site runs, `nfl_market/refresh.py` re-pulls whatever is out
+of date in the background, starting the moment you open or refresh the page:
+
+| Data | Kept fresh |
+|---|---|
+| Kalshi prices (open games) | every 5 minutes |
+| Schedule, scores, Vegas lines, injury reports | every 10 minutes while games are on, otherwise hourly |
+| Model predictions | whenever games or injuries change, and every 6 hours |
+| Settled markets, price history, paper trades | hourly |
+| Team stats, matchups, player cards, report card | every 6 hours |
+| Team news | every 3 hours |
+
+The page never waits: it shows what is saved, says "Updating ..." at the bottom of the menu, and re-draws by itself when
+new data lands (on the Paper slip and Parlay lab tabs it shows a "New data: show it" link instead, so your typing isn't
+wiped). If a source is down, the old data stays and that source is retried after 10 minutes; hover the status line to
+see why. "Update now" re-pulls everything at once. An empty database is filled from 2018 on the first start (a few
+minutes). Set `NFL_AUTO_REFRESH=0` to turn this off. `make refresh` runs one full pass by hand.
+
+The individual pull commands still work (see `make help`). Add `?demo` to the address to preview with fake data.
 API docs at /docs. Paper trading only; not betting advice.
 
 ## Method notes
