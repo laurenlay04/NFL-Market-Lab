@@ -208,6 +208,91 @@ def record():
                         "note": "Small samples are noise. If the profit is smaller than the typical swing, it is indistinguishable from luck."}}
 
 
+# ---------------------------------------------------------------- game preview
+def _ml_prob(ml):
+    if ml is None:
+        return None
+    return -ml / (-ml + 100) if ml < 0 else 100 / (ml + 100)
+
+
+def _recent(conn, team, before, n=5):
+    """Team's last n finished games before `before` (newest first), from that team's point of view."""
+    rows = conn.execute("""SELECT gameday, home_team, away_team, home_score, away_score FROM nfl_games
+                           WHERE (home_team=? OR away_team=?) AND home_score IS NOT NULL AND gameday < ?
+                           ORDER BY gameday DESC LIMIT ?""", (team, team, before, n)).fetchall()
+    out = []
+    for day, h, a, hs, as_ in rows:
+        mine, theirs = (hs, as_) if h == team else (as_, hs)
+        out.append({"date": day, "opponent": a if h == team else h, "home": h == team, "for": mine, "against": theirs,
+                    "result": "W" if mine > theirs else "L" if mine < theirs else "T"})
+    return out
+
+
+@app.get("/preview/{game_id}")
+def preview(game_id: str):
+    """Everything this project knows about one game, in one place: model vs Kalshi vs Vegas, why the model leans the way
+    it does, both teams' season stats and recent form, head-to-head, key players, matchup angles, the model's track
+    record when it disagrees with the market by this much, and the ledger. Descriptive and paper-only."""
+    conn = connect()
+    g = game(game_id)                                            # 404s if unknown
+    home, away, day = g["home_team"], g["away_team"], g["date"]
+    row = conn.execute("""SELECT home_moneyline, away_moneyline, home_qb_out, away_qb_out, home_out_n, away_out_n, inj_known
+                          FROM nfl_games WHERE game_id=?""", (game_id,)).fetchone()
+    pred = conn.execute("SELECT reason, updated_at FROM predictions WHERE game_id=?", (game_id,)).fetchone()
+
+    # Vegas: moneyline with the vig removed
+    ph, pa = _ml_prob(row[0]), _ml_prob(row[1])
+    vegas = None
+    if ph is not None and pa is not None:
+        vegas = {"home_prob": round(ph / (ph + pa), 4), "home_moneyline": row[0], "away_moneyline": row[1],
+                 "overround_pct": round((ph + pa - 1) * 100, 1), "spread_home": g["spread_line"], "total": g["total_line"]}
+
+    kal = next((x for x in slip_markets()["games"] if x["game_id"] == game_id), None)
+
+    teams = {t["team"]: t for t in stats_teams()["teams"]}
+    try:
+        mm = [m for m in mismatches(limit=60)["mismatches"] if {m["offense"], m["defense"]} == {home, away}]
+    except Exception:                                            # stats not pulled yet
+        mm = []
+    try:
+        players_home, players_away = players(team=home, limit=4)["players"], players(team=away, limit=4)["players"]
+    except Exception:
+        players_home, players_away = [], []
+
+    h2h = [{"date": d, "season": s, "home": h, "away": a, "home_score": hs, "away_score": as_}
+           for d, s, h, a, hs, as_ in conn.execute("""SELECT gameday, season, home_team, away_team, home_score, away_score
+                FROM nfl_games WHERE home_score IS NOT NULL AND ((home_team=? AND away_team=?) OR (home_team=? AND away_team=?))
+                ORDER BY gameday DESC LIMIT 6""", (home, away, away, home))]
+
+    # How the model has done this season when it disagreed with the market by about this much
+    gap = None if g["edge"] is None else round(abs(g["edge"]) * 100, 1)
+    rec = record()
+    bucket = None
+    if gap is not None and gap >= EDGE_THRESHOLD * 100:
+        bucket = next((b for b in rec["by_gap"] if (b["label"] == "15+ pts" and gap >= 15)
+                       or (b["label"] == "10 to 15 pts" and 10 <= gap < 15) or (b["label"] == "5 to 10 pts" and 5 <= gap < 10)), None)
+
+    led = conn.execute("""SELECT logged_at, model_home_prob, market_home_prob, pick_side, pick_price, flagged FROM ledger
+                          WHERE game_id=? ORDER BY id""", (game_id,)).fetchall() if conn.execute(
+        "SELECT name FROM sqlite_master WHERE name='ledger'").fetchone() else []
+
+    return {"disclaimer": DISCLAIMER, "game": g,
+            "model": {"home_prob": g["model_home_prob"], "reason": pred[0] if pred else None, "updated_at": pred[1] if pred else None},
+            "kalshi": kal, "vegas": vegas,
+            "injuries": {"home_qb_out": bool(row[2]), "away_qb_out": bool(row[3]), "home_out_n": row[4], "away_out_n": row[5],
+                         "known": bool(row[6])},
+            "teams": {"home": teams.get(home), "away": teams.get(away)},
+            "recent": {"home": _recent(conn, home, day), "away": _recent(conn, away, day)},
+            "head_to_head": h2h,
+            "players": {"home": players_home, "away": players_away},
+            "matchups": mm,
+            "track_record": {"gap_pts": gap, "bucket": bucket, "season": rec["summary"]},
+            "ledger": [{"logged_at": r[0], "model_home_prob": r[1], "market_home_prob": r[2], "pick_side": r[3],
+                        "pick_price": r[4], "flagged": bool(r[5])} for r in led],
+            "note": "Everything here is descriptive. The model has scored worse than the market in every backtest, "
+                    "so a gap between them is more often the model missing news than a real edge."}
+
+
 # ---------------------------------------------------------------- stats endpoints
 STAT_LABELS = {
     "qb_pass_yds": "QB passing yards", "rb_rush_yds": "RB rushing yards", "rb_rec": "RB receptions",
@@ -325,6 +410,46 @@ def players(team: str | None = None, position: str | None = None, limit: int = 1
         out.append(d)
     return {"season": season, "team": team.upper() if team else None, "players": out,
             "note": "Regular-season stats from nflverse. Run stats_pull.py to refresh. Descriptive only, not a prediction."}
+
+
+NEWS_NOTE = ("Headlines and links from public sources (Google News, ESPN), refreshed daily. Sorted by how likely "
+             "they are to matter for the game: injuries and QB status first. Context only. Paper trading only. Not betting advice.")
+
+
+def _news_for(conn, team, limit):
+    """Newest of: this database's team_news rows, or data/news.json (refreshed daily on GitHub; arrives with git pull)."""
+    import json
+    from nfl_market.collect.news_pull import NEWS_JSON
+    rows = conn.execute("""SELECT title, url, source, published, category, players, score, pulled_at, site
+                           FROM team_news WHERE team=? ORDER BY score DESC LIMIT ?""", (team, limit)).fetchall()
+    db = {"team": team, "updated": max(r[7] for r in rows) if rows else None,
+          "items": [{"title": r[0], "url": r[1], "source": r[2], "site": r[8] or "", "published": r[3], "category": r[4],
+                     "players": [p for p in (r[5] or "").split(",") if p], "score": r[6]} for r in rows]}
+    try:
+        t = json.loads(NEWS_JSON.read_text()).get("teams", {}).get(team)
+    except (OSError, ValueError):
+        t = None
+    if t and t.get("items") and (not rows or (t.get("updated") or "") > db["updated"]):
+        return {"team": team, "updated": t.get("updated"), "items": t["items"][:limit]}
+    return db
+
+
+@app.get("/news")
+def news(team: str | None = None, game_id: str | None = None, limit: int = Query(8, ge=1, le=30)):
+    """Recent news links that could sway a game: injuries, QB status, coaching changes, trades.
+    Pass team=PIT for one team, or game_id=... for both teams in a game (away first)."""
+    conn = connect()
+    if game_id:
+        r = conn.execute("SELECT away_team, home_team FROM nfl_games WHERE game_id=?", (game_id,)).fetchone()
+        if not r:
+            raise HTTPException(404, "Unknown game_id")
+        teams = list(r)
+    elif team:
+        teams = [team.upper()]
+    else:
+        raise HTTPException(400, "Pass team=XXX or game_id=...")
+    return {"game_id": game_id, "teams": [_news_for(conn, t, limit) for t in teams],
+            "note": NEWS_NOTE, "disclaimer": DISCLAIMER}
 
 
 @app.get("/report")
@@ -510,6 +635,7 @@ def status():
     one = lambda q: conn.execute(q).fetchone()[0]
     return {"prices_updated": one("SELECT MAX(pulled_at) FROM kalshi_snapshots"),
             "predictions_updated": one("SELECT MAX(updated_at) FROM predictions"),
+            "news_updated": one("SELECT MAX(pulled_at) FROM team_news"),
             "season": one("SELECT MAX(season) FROM nfl_games"),
             "completed_games": one("SELECT COUNT(*) FROM nfl_games WHERE home_score IS NOT NULL AND season=(SELECT MAX(season) FROM nfl_games)"),
             "paper_trades_ready": bool(conn.execute("SELECT name FROM sqlite_master WHERE name='market_vs_outcome'").fetchone()),

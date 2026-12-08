@@ -34,6 +34,28 @@ One page with the headline numbers and four charts.
 - One season is only ~270 games, so single bars bounce around.
 - The live ledger is the cleanest test because forecasts are locked before kickoff.
 
+## Game preview
+
+One page per upcoming game that pulls together everything the lab knows: the model, Kalshi and Vegas side by side, why the model says what it says, how past gaps like this one turned out, season stats, recent form, key players, matchup angles, paper prices and the most likely same-game parlays.
+
+**How to read it**
+
+1. Pick a game at the top. Tonight's game is first. On the Games tab, 'Full preview →' on any card opens the same page.
+2. 'Three opinions' shows Kalshi's price, the Vegas moneyline with the bookmaker's margin removed, and the model, each as one bar split between the two teams.
+3. 'Before you trust the gap' shows how the model's side did this season when it disagreed with Kalshi by a similar amount, after fees, plus what the model can't see (injuries, weather, late news).
+4. 'Team news' lists each team's latest headlines, with injuries and QB status first. Links open the original source. Refreshed daily (or run make news).
+5. Season stats are side by side and the better number is green. For defense, lower EPA allowed is better.
+6. Paper bet shows what $10 on each side would cost and pay at the current Kalshi ask, fee included. Nothing is placed.
+
+**Example.** "Model 61% SEA, Kalshi 71%" with a bucket line of "16 of 40 won, −1.25 units" means: the model is much lower on Seattle than the market, and in past gaps of this size, siding with the model lost money.
+
+**Watch out**
+
+- The model has trailed the market in every backtest. A big gap usually means the model is missing news, not that the market is wrong.
+- Player and matchup sections are descriptive. Sportsbooks price these too.
+- Same-game parlay chances come from simulating past games with a similar spread and total, not from this matchup's details.
+- Headlines are sorted by keywords, so a story that just mentions a QB can be tagged QB. The model does not use news.
+
 ## Biggest gaps
 
 Games where the model and Kalshi differ by 5 percentage points or more, ranked by the size of the gap. These are paper picks, meaning pretend trades for testing.

@@ -90,6 +90,17 @@ CREATE TABLE IF NOT EXISTS ledger (          -- append-only, hash-chained foreca
     prev_hash TEXT NOT NULL, hash TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS team_news (        -- daily news links per team (collect/news_pull.py); headlines and links only
+    team TEXT NOT NULL, url TEXT NOT NULL, title TEXT NOT NULL, source TEXT,
+    site TEXT,                        -- publisher's web address, e.g. steelers.com (Google News links hide it)
+    published TEXT,                   -- UTC ISO time the article was published (may be NULL)
+    category TEXT,                    -- injury, qb, coaching, roster, weather, game, other
+    players TEXT,                     -- comma-separated key players named in the headline
+    score REAL,                       -- game relevance: category weight x freshness; higher first
+    pulled_at TEXT NOT NULL,
+    PRIMARY KEY (team, url)
+);
+
 CREATE TABLE IF NOT EXISTS nfl_games (
     game_id TEXT PRIMARY KEY,
     season INTEGER, week INTEGER, game_type TEXT, gameday TEXT,
@@ -116,4 +127,7 @@ def connect(path: str = DB_PATH) -> sqlite3.Connection:
     pcols = [r[1] for r in conn.execute("PRAGMA table_info(predictions)")]
     if "reason" not in pcols:
         conn.execute("ALTER TABLE predictions ADD COLUMN reason TEXT")
+    ncols = [r[1] for r in conn.execute("PRAGMA table_info(team_news)")]
+    if "site" not in ncols:
+        conn.execute("ALTER TABLE team_news ADD COLUMN site TEXT")
     return conn
